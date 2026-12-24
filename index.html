@@ -29,6 +29,10 @@ nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:9;border-top:1px sol
 /* v2.1: focused balances and discrete period slider */
 .balance-hero{padding:18px 17px;gap:0}.balance-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;align-items:start}.balance-pair>div{min-width:0;padding:2px 10px 2px 0}.balance-pair>div+div{border-left:1px solid #ffffff48;padding-left:15px;padding-right:0}.balance-pair .hero-label{font-size:12px;margin-bottom:7px}.balance-pair .balance-amount{font-size:clamp(21px,5.3vw,32px);font-weight:750;line-height:1.2;letter-spacing:-.7px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.balance-amount small{font-size:11px;font-weight:500;letter-spacing:0;margin-left:3px;white-space:nowrap}.period-control{display:grid;gap:2px;padding:3px 0 8px}.period-control input[type=range]{display:block;appearance:none;-webkit-appearance:none;border:0;background:none;width:100%;height:30px;padding:0 5px;margin:0;cursor:pointer;touch-action:pan-y}.period-control input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--accent) 0%,var(--accent) var(--progress),var(--border) var(--progress),var(--border) 100%);border-radius:8px;height:5px}.period-control input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border:3px solid var(--accent);border-radius:50%;background:var(--panel);margin-top:-9.5px;box-shadow:0 1px 4px #14223824}.period-control input[type=range]::-moz-range-track{height:5px;background:var(--border);border-radius:8px}.period-control input[type=range]::-moz-range-progress{height:5px;background:var(--accent);border-radius:8px}.period-control input[type=range]::-moz-range-thumb{width:18px;height:18px;border:3px solid var(--accent);border-radius:50%;background:var(--panel)}.period-labels{position:relative;height:20px;margin:0 17px}.period-labels span{position:absolute;left:calc(var(--step) * 100% / 7);transform:translateX(-50%);white-space:nowrap;font-size:10px;line-height:1.5;color:var(--secondary);font-variant-numeric:tabular-nums}.period-labels span.active{color:var(--accent);font-weight:750}.period-labels span:first-child{transform:translateX(-50%)}.period-labels span:last-child{transform:translateX(-50%)}.item-name{line-height:1.45}.compact-item .item-end{align-self:center}.compact-item .item-name{font-size:15px}.compact-item .item-end .money{font-size:15px}.asset-list-header{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:3px}.asset-list-header .button{font-size:13px;min-height:36px;padding:7px 12px}.kpi-value{margin-bottom:0}#assetKpis .kpi-value{margin-bottom:0}
 @media(max-width:350px){.balance-pair>div+div{padding-left:10px}.balance-pair .balance-amount{font-size:20px}.period-labels span{font-size:9px}.period-labels{margin:0 13px}}
+
+/* v2.3: direct balance update and quiet history */
+.balance-update{display:inline-flex;align-items:center;justify-content:flex-end;gap:7px;border-radius:10px;padding:6px 8px;background:var(--soft);color:var(--accent);font-weight:700;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:normal;text-align:right;max-width:100%;overflow-wrap:anywhere}.balance-update .balance-edit-label{font-size:11px;font-weight:600;white-space:nowrap}.balance-update.negative{color:var(--danger)}.history-card{padding:0;overflow:hidden}.history-card>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;font-size:15px;font-weight:650;cursor:pointer;min-height:50px}.history-card>summary::-webkit-details-marker{display:none}.history-card>summary::after{content:"⌄";font-size:20px;color:var(--secondary);transition:transform .15s}.history-card[open]>summary::after{transform:rotate(180deg)}.history-card>summary .history-count{margin-left:auto;font-weight:500;font-size:12px;color:var(--secondary)}.history-body{display:grid;gap:9px;border-top:1px solid var(--border);padding:12px 18px 15px}.history-body .item{padding:12px 0}.history-body .item:last-child{padding-bottom:2px}.history-month{width:auto;min-width:120px;max-width:180px;padding:7px 9px;font-size:13px}.update-preview{background:var(--bg);border-radius:12px;padding:13px;display:grid;gap:6px;margin-top:10px}.update-preview .line{padding:4px 0;border:0}.update-preview .line:last-child{border-top:1px solid var(--border);padding-top:9px;font-weight:650}.history-tag{font-size:11px;color:var(--secondary)}
+@media(max-width:660px){.history-card>summary{padding:13px 14px}.history-body{padding:10px 14px 13px}.balance-update{font-size:14px;padding:6px 8px}.balance-update .balance-edit-label{font-size:10px}}
 </style>
 </head>
 <body>
@@ -49,16 +53,12 @@ nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:9;border-top:1px sol
 <div class="chart-wrap" id="chartWrap"><svg id="chart" role="img" aria-label="資産・負債残高の予測推移"></svg></div>
 <div class="chart-assets"><h3>表示項目（現在の残高）</h3><div class="asset-checks single" id="assetChecks"></div></div>
 </div>
-<div class="lower-grid">
 <div class="card"><div class="row"><h3>月間収支</h3><input type="month" id="summaryMonth" class="month-field" aria-label="対象月"></div><p class="sub" id="summaryInfo"></p><div class="list" id="monthSummary"></div></div>
-<div class="card"><div class="row"><h3>今後の変動収支</h3><button class="textlink" data-go="variable">編集 →</button></div><div class="list" id="upcoming"></div></div>
-</div>
 </section>
 <section class="page" id="page-assets" hidden aria-label="資産・負債">
-<div class="page-heading"><div><h2>資産・負債</h2><p class="sub">残高の登録と実績入力</p></div></div><div class="group-picker" id="assetScopes"></div>
+<div class="page-heading"><div><h2>資産・負債</h2><p class="sub">金額をタップして現在地を更新</p></div></div><div class="group-picker" id="assetScopes"></div>
 <div class="kpis" id="assetKpis"></div>
 <div id="assetsList" class="asset-group"></div>
-<div class="card"><div class="row"><h3>残高実績</h3><button class="button ghost" data-add="actual">＋ 実績入力</button></div><p class="note">任意の日付で実際の残高を入力すると、その日以降の予測が修正されます。</p><div class="list" id="actualList"></div></div>
 </section>
 <section class="page" id="page-recurring" hidden aria-label="定期収支">
 <div class="page-heading"><div><h2>定期収支</h2><p class="sub">繰り返す収入・支出・資産移動</p></div><button class="round-add" data-add="recurring" aria-label="定期収支を追加">＋</button></div>
@@ -68,17 +68,18 @@ nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:9;border-top:1px sol
 <div class="card"><h3>自動ローン返済</h3><p class="note">負債の設定に基づく返済を自動反映します。</p><div id="loanList" class="list"></div></div>
 </section>
 <section class="page" id="page-variable" hidden aria-label="変動収支">
-<div class="page-heading"><div><h2>変動収支</h2><p class="sub">単発の収入・支出・資産移動</p></div><button class="round-add" data-add="variable" aria-label="変動収支を追加">＋</button></div>
+<div class="page-heading"><div><h2>変動収支</h2><p class="sub">単発の予定と残高調整</p></div><button class="round-add" data-add="variable" aria-label="変動収支を追加">＋</button></div>
 <div class="group-picker" id="variableScopes"></div>
-<div class="grouped-list" id="variableList"></div>
+<div class="page-block"><h3>今後の予定</h3><div class="grouped-list" id="variableList"></div></div>
+<details class="card history-card" id="historyDetails" hidden><summary><span>過去の記録</span><span class="history-count" id="historyCount"></span></summary><div class="history-body"><div class="row"><span class="sub">対象月</span><select class="history-month" id="historyMonth" aria-label="過去の記録の対象月"></select></div><div id="historyList"></div><p class="note">過去の予定は、実際の支出・収入額を確定した記録ではありません。残高調整は更新時の予測との差です。</p></div></details>
 </section>
 <section class="page" id="page-settings" hidden aria-label="設定">
 <div><h2>設定</h2><p class="sub">シミュレーションと端末内データ管理</p></div>
-<div class="card settings-section"><div class="row"><h3>キャッシュフロー</h3><button class="button ghost" data-add="group">＋ 追加</button></div><p class="note">グループごとに資産と収支を管理します。</p><div id="groupList" class="list"></div></div><div class="card settings-section"><h3>基準日</h3><p class="note">各資産・負債の登録残高は、この日終了時点の金額として扱います。登録後の残高修正は「実績入力」を使ってください。</p><form id="baseForm" class="input-actions"><label class="field">基準日<input type="date" id="baseDate" min="1900-01-01" max="2200-12-31" required></label><button class="button ghost" type="submit">変更する</button></form><p id="baseMessage" class="status"></p></div>
+<div class="card settings-section"><div class="row"><h3>キャッシュフロー</h3><button class="button ghost" data-add="group">＋ 追加</button></div><p class="note">グループごとに資産と収支を管理します。</p><div id="groupList" class="list"></div></div><div class="card settings-section"><h3>基準日</h3><p class="note">各資産・負債の登録残高は、この日終了時点の金額として扱います。現在の残高は資産・負債一覧の金額をタップして更新してください。</p><form id="baseForm" class="input-actions"><label class="field">基準日<input type="date" id="baseDate" min="1900-01-01" max="2200-12-31" required></label><button class="button ghost" type="submit">変更する</button></form><p id="baseMessage" class="status"></p></div>
 <div class="card settings-section"><h3>支出の分類</h3><p class="note">基礎・ゆとりを基本に、自分で項目を追加できます。</p><div id="categoryList" class="asset-checks"></div><form id="categoryForm" class="input-actions"><input id="categoryName" maxlength="30" required placeholder="分類の名前" style="max-width:260px"><button type="submit" class="button ghost">追加</button></form></div>
 <div class="card settings-section"><h3>データ保存</h3><p class="note">入力情報はこのブラウザ内だけに保存します。通信・外部サービス連携はありません。ブラウザの消去や端末変更に備え、バックアップを保管してください。</p><div class="input-actions"><button class="button" id="backup">バックアップ</button><button class="button ghost" id="restore">復元</button><input type="file" id="restoreFile" accept=".json,application/json" hidden></div><p class="sub" id="lastBackup"></p><p class="status" id="dataStatus"></p></div>
 <div class="card settings-section"><h3>初期化</h3><div class="input-actions"><button class="button ghost" id="loadSample">サンプルに切り替え</button><button class="button danger" id="resetData">すべて削除</button></div><p class="note">初期化は現在のデータを置き換えます。必要に応じてバックアップしてください。</p></div>
-<p class="note">HouseFlow v2.1 · 予測は設定された条件で計算する簡易モデルです。税金、資産売却費用等は収支項目として入力してください。投資収益や金利を保証するものではありません。</p>
+<p class="note">HouseFlow v2.3 · 予測は設定された条件で計算する簡易モデルです。税金、資産売却費用等は収支項目として入力してください。投資収益や金利を保証するものではありません。</p>
 </section>
 </main>
 <dialog id="editor"><div class="dialog-head"><h2 id="editorTitle"></h2><button type="button" id="closeEditor" aria-label="閉じる">×</button></div><form id="editorForm"><div id="editorFields"></div><p class="form-message" id="editorError" role="alert"></p><div class="form-footer"><button type="button" class="button ghost" id="cancelEditor">キャンセル</button><button type="submit" class="button" id="editorSave">保存する</button></div></form></dialog>
@@ -171,7 +172,8 @@ function runModel(s,end,targets=[],skipActual=""){
    ledger.push({date,name:a.name+"返済",type:"loan",from:l.source,to:a.id,amount:principal+paidInterest,principal,interest:paidInterest,capitalized:short,category:"基礎",recurring:true});
   }
   for(const ev of list.filter(x=>x.kind==="actual")){
-   const r=ev.row;actualPred[r.id]=bal[r.assetId];bal[r.assetId]=signedBalance(byId[r.assetId].type,r.balance);
+   const r=ev.row,a=byId[r.assetId],before=bal[r.assetId],after=signedBalance(a.type,r.balance);actualPred[r.id]=before;bal[r.assetId]=after;
+   ledger.push({date,name:a.name+" 残高調整",type:"adjustment",assetId:a.id,amount:after-before,recordedAmount:after-r.forecast,recurring:false});
   }
   if(list.some(x=>x.kind==="snap"))snapshots[date]={...bal};
  }
@@ -181,8 +183,8 @@ function scopeAssets(s,scope){return s.assets.filter(a=>scope==="all"||a.owner==
 function sumAssets(assets,bal,predicate=()=>true){return assets.filter(predicate).reduce((n,a)=>n+(bal[a.id]||0),0)}
 function flowTotals(ledger,assets,month,scope){
  const ids=new Set(assets.filter(a=>scope==="all"||a.owner===scope).map(a=>a.id)),cashIds=new Set(assets.filter(a=>ids.has(a.id)&&a.type==="預貯金").map(a=>a.id));
- let result={income:0,expense:0,loanPrincipal:0,loanInterest:0,transferIn:0,transferOut:0,netCash:0,byCategory:Object.create(null),regularIncome:0,regularExpense:0,variableIncome:0,variableExpense:0,regularPrincipal:0,variablePrincipal:0,regularCategory:Object.create(null),variableCategory:Object.create(null),regularCash:0,variableCash:0,regularMove:0,variableMove:0};
- for(const e of ledger){if(e.date.slice(0,7)!==month)continue;let from=ids.has(e.from),to=ids.has(e.to),cashFrom=cashIds.has(e.from),cashTo=cashIds.has(e.to);
+ let result={income:0,expense:0,loanPrincipal:0,loanInterest:0,transferIn:0,transferOut:0,netCash:0,byCategory:Object.create(null),regularIncome:0,regularExpense:0,variableIncome:0,variableExpense:0,regularPrincipal:0,variablePrincipal:0,regularCategory:Object.create(null),variableCategory:Object.create(null),regularCash:0,variableCash:0,regularMove:0,variableMove:0,cashAdjustment:0};
+ for(const e of ledger){if(e.date.slice(0,7)!==month)continue;if(e.type==="adjustment"){if(cashIds.has(e.assetId))result.cashAdjustment+=e.amount;continue}let from=ids.has(e.from),to=ids.has(e.to),cashFrom=cashIds.has(e.from),cashTo=cashIds.has(e.to);
   if(e.type==="income"&&to){result.income+=e.amount;result[e.recurring?"regularIncome":"variableIncome"]+=e.amount}
   if(e.type==="expense"&&from){result.expense+=e.amount;result.byCategory[e.category]=(result.byCategory[e.category]||0)+e.amount;result[e.recurring?"regularExpense":"variableExpense"]+=e.amount;const cats=result[e.recurring?"regularCategory":"variableCategory"];cats[e.category]=(cats[e.category]||0)+e.amount}
   if(e.type==="loan"){if(from){result.loanPrincipal+=e.principal;result.loanInterest+=e.interest;result.regularPrincipal+=e.principal;result.byCategory["基礎"]=(result.byCategory["基礎"]||0)+e.interest;result.regularExpense+=e.interest;result.regularCategory["基礎"]=(result.regularCategory["基礎"]||0)+e.interest}if(!from&&to)result.transferIn+=e.principal}
@@ -210,7 +212,7 @@ function validate(s){
    if(kind==="variable"&&!dateOK(r.date))throw Error("変動収支の日付が不正です。");
   }
  }
- const actualIds=new Set(),actualKeys=new Set();for(const a of s.actual){if(!a||!safeId(a.id)||actualIds.has(a.id)||!map[a.assetId]||!dateOK(a.date)||a.date<s.base||!isNum(a.balance,map[a.assetId].type==="負債"?0:-1e14,1e14)||!isNum(a.forecast,-1e19,1e19)||actualKeys.has(a.assetId+"|"+a.date))throw Error("実績データが不正です。");actualIds.add(a.id);actualKeys.add(a.assetId+"|"+a.date)}
+ const actualIds=new Set(),actualKeys=new Set();for(const a of s.actual){if(!a||!safeId(a.id)||actualIds.has(a.id)||!map[a.assetId]||!dateOK(a.date)||a.date<s.base||!isNum(a.balance,map[a.assetId].type==="負債"?0:-1e14,1e14)||!isNum(a.forecast,-1e19,1e19)||(a.memo!=null&&(typeof a.memo!=="string"||a.memo.length>200))||actualKeys.has(a.assetId+"|"+a.date))throw Error("実績データが不正です。");actualIds.add(a.id);actualKeys.add(a.assetId+"|"+a.date)}
  const p=s.prefs||{};s.prefs={scope:s.groups.includes(p.scope)?p.scope:s.groups[0],range:[3,6,12,36,60,120,360,600].includes(p.range)?p.range:12,mode:p.mode==="stack"?"stack":"total",hidden:Array.isArray(p.hidden)?p.hidden.filter(x=>ids.has(x)):[],summaryMonth:typeof p.summaryMonth==="string"&&/^\d{4}-\d\d$/.test(p.summaryMonth)&&dateOK(p.summaryMonth+"-01")?p.summaryMonth:s.base.slice(0,7)};
  return s;
 }
@@ -264,7 +266,7 @@ function renderDashboard(){
  $$("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===p.mode)));
  $("#assetChecks").innerHTML=aa.map(a=>'<label><input type="checkbox" data-asset-toggle="'+esc(a.id)+'" '+(!p.hidden.includes(a.id)?"checked":"")+'><span class="dot" style="background:'+color(a)+'"></span><span class="check-name">'+esc(a.name)+'</span><span class="check-amount '+(a.type==="負債"?"negative":"")+'" data-asset-amount="'+esc(a.id)+'">'+fmt(bs[a.id]||0)+' 万円</span></label>').join("")||empty("資産・負債を追加してください");
  $("#summaryMonth").value=p.summaryMonth;
- renderSummary();renderUpcoming();drawChart();
+ renderSummary();drawChart();
 }
 function rowLine(name,n,cls="",signed=true){return '<div class="line"><span>'+esc(name)+'</span><strong class="'+cls+'">'+(signed?fmtSigned(n):fmt(n))+' 万円</strong></div>'}
 function renderSummary(){const month=state.prefs.summaryMonth,tot=flowTotals(model.ledger,state.assets,month,state.prefs.scope);
@@ -276,14 +278,14 @@ function renderSummary(){const month=state.prefs.summaryMonth,tot=flowTotals(mod
  for(const cat of state.categories)h+=tr(cat+"支出",-(tot.regularCategory[cat]||0),-(tot.variableCategory[cat]||0));
  h+=tr("ローン元金返済",-tot.regularPrincipal,-tot.variablePrincipal);
  h+=tr("その他資産移動",tot.regularMove,tot.variableMove);
- h+=tr("預貯金の増減",tot.regularCash,tot.variableCash,"total-row")+"</tbody></table>";
+ if(Math.abs(tot.cashAdjustment)>=0.5)h+=tr("現金の残高調整",0,tot.cashAdjustment);
+ h+=tr("預貯金の増減",tot.regularCash,tot.variableCash+tot.cashAdjustment,"total-row")+"</tbody></table>";
  if(tot.loanInterest>0)h+='<p class="note">自動返済の利息 '+amt(tot.loanInterest)+' は基礎支出に含まれます。</p>';
- h+='<p class="note">その他資産移動は預貯金の増減分のみ。実績補正や資産評価額の変動は収支に含みません。</p>';
- const outflow=tot.expense+tot.loanInterest+tot.loanPrincipal;
- $("#monthSummary").innerHTML='<div class="summary-quick">'+rowLine("収入",tot.income,"positive")+rowLine("支出（元金を含む）",-outflow,"negative")+rowLine("現金の増減",tot.netCash,tot.netCash>=0?"positive":"negative")+'</div><details class="summary-details"><summary>定期・変動の内訳</summary>'+h+'</details>';
+ h+='<p class="note">その他資産移動は預貯金の増減分のみ。残高調整は収入・支出とは別に計上します。</p>';
+ const outflow=tot.expense+tot.loanInterest+tot.loanPrincipal,adjustedCash=tot.netCash+tot.cashAdjustment,hasAdjustment=Math.abs(tot.cashAdjustment)>=0.5;
+ $("#monthSummary").innerHTML='<div class="summary-quick">'+rowLine("収入",tot.income,"positive")+rowLine("支出（元金を含む）",-outflow,"negative")+(hasAdjustment?rowLine("現金の残高調整",tot.cashAdjustment,tot.cashAdjustment>=0?"positive":"negative"):"")+rowLine("現金の増減",adjustedCash,adjustedCash>=0?"positive":"negative")+'</div><details class="summary-details"><summary>定期・変動の内訳</summary>'+h+'</details>';
 }
 function relevant(r){if(state.prefs.scope==="all")return true;return valueAt(state,r.from)?.owner===state.prefs.scope||valueAt(state,r.to)?.owner===state.prefs.scope}
-function renderUpcoming(){let list=state.variable.filter(r=>r.date>anchor&&relevant(r)).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);$("#upcoming").innerHTML=list.length?list.map(r=>'<div class="item"><div><div class="item-name">'+esc(r.name)+'</div><div class="item-sub">'+jpDate(r.date)+'</div></div><div class="money '+typeColor(r.type)+'">'+signFor(r.type)+amt(r.amount)+'</div></div>').join(""):empty("今後の登録予定はありません")}
 function drawChart(){
  const svg=$("#chart"),el=$("#chartWrap");if(page!=="dashboard"||el.clientWidth<100||!model)return;
  const w=el.clientWidth,h=w<500?235:300,pad={left:w<420?60:78,right:12,top:17,bottom:34},pw=w-pad.left-pad.right,ph=h-pad.top-pad.bottom,series=visibleAssets();el.style.height=h+"px";svg.setAttribute("viewBox","0 0 "+w+" "+h);
@@ -312,9 +314,7 @@ function itemHtml(name,sub,amount,kind,id,extra="",amountClass=""){return '<div 
 function renderAssets(){
  const b=model.snapshots[anchor]||{},aa=assetTypeScope();
  $("#assetKpis").innerHTML=kpi("資産合計",sumAssets(aa,b,a=>a.type!=="負債"))+kpi("負債合計",-sumAssets(aa,b,a=>a.type==="負債"))+kpi("純資産",sumAssets(aa,b));
- $("#assetsList").innerHTML='<div class="card"><div class="asset-list-header"><h3>登録項目</h3><button class="button ghost" data-add="asset">＋ 項目追加</button></div>'+(!aa.length?empty("資産・負債を追加してください"):aa.map(a=>{const debt=a.type==="負債",sub=a.type+(debt?"・"+loanLabel(a.loan?.mode||"manual"):a.rate?"・年 "+a.rate+"%":"")+"｜基準残高 "+amt(a.balance);const extra='<button class="textlink" data-actual="'+esc(a.id)+'">実績入力 →</button>';return itemHtml(a.name,"",amt(debt?-(b[a.id]||0):(b[a.id]||0)),"asset",a.id,extra,debt?"negative":"")}).join(""))+'</div>';
- const list=[...state.actual].filter(r=>aa.some(a=>a.id===r.assetId)).sort((a,b)=>b.date.localeCompare(a.date));
- $("#actualList").innerHTML=list.length?list.map(r=>{const a=valueAt(state,r.assetId),actualSigned=signedBalance(a.type,r.balance),gap=actualSigned-r.forecast;return itemHtml(a.name,jpDate(r.date)+"｜当初予測 "+amt(a.type==="負債"?-r.forecast:r.forecast),amt(r.balance),"actual",r.id,'<div class="sub">純資産への差分 <span class="'+(gap>=0?"positive":"negative")+'">'+fmtSigned(gap)+' 万円</span></div>')}).join(""):empty("実績入力はまだありません");
+ $("#assetsList").innerHTML='<div class="card"><div class="asset-list-header"><h3>登録項目</h3><button class="button ghost" data-add="asset">＋ 項目追加</button></div>'+(!aa.length?empty("資産・負債を追加してください"):aa.map(a=>{const debt=a.type==="負債",n=debt?-(b[a.id]||0):(b[a.id]||0);return '<div class="item compact-item"><div class="item-name">'+esc(a.name)+'</div><div class="item-end"><button class="balance-update '+(debt?"negative":"")+'" data-actual="'+esc(a.id)+'" aria-label="'+esc(a.name)+'の残高を更新"><span>'+amt(n)+'</span><span class="balance-edit-label">更新</span></button><div class="actions"><button class="tiny-button" data-edit="asset" data-id="'+esc(a.id)+'">設定</button><button class="tiny-button danger" data-delete="asset" data-id="'+esc(a.id)+'">削除</button></div></div></div>'}).join(""))+'</div>';
 }
 function flowSub(r){const t=r.type==="income"?nameOf(r.to):r.type==="expense"?nameOf(r.from):nameOf(r.from)+" → "+nameOf(r.to);return typeLabel(r.type)+"｜"+t+(r.type==="expense"?"｜"+r.category:"")}
 function cycleLabel(r){const u={day:"日",week:"週間",month:"か月",year:"年"}[r.unit];return r.every===1?(r.unit==="day"?"毎日":r.unit==="week"?"毎週":r.unit==="month"?"毎月":"毎年"):r.every+u+"ごと"}
@@ -329,14 +329,32 @@ function renderRecurring(){
  $("#recurringList").innerHTML=groupedFlows(state.recurring.filter(relevant),"recurring");
  const debts=state.assets.filter(a=>a.type==="負債"&&a.loan?.mode!=="manual"&&(a.owner===state.prefs.scope||valueAt(state,a.loan.source)?.owner===state.prefs.scope));let loanRows=debts.map(a=>{const e=model.ledger.find(e=>e.type==="loan"&&e.to===a.id&&e.date>=anchor);return '<div class="item"><div><div class="item-name">'+esc(a.name)+'</div></div><div class="item-end"><span class="money negative">'+(e?"−"+amt(e.amount):(Math.abs(model.snapshots[anchor]?.[a.id]||0)<.01?"完済":"表示期間内の予定なし"))+'</span><button class="tiny-button" data-edit="asset" data-id="'+esc(a.id)+'">設定</button></div></div>'}).join("");$("#loanList").innerHTML=loanRows||empty("自動返済の負債はありません");
 }
-function renderVariable(){$("#variableList").innerHTML=groupedFlows([...state.variable].filter(relevant).sort((a,b)=>a.date.localeCompare(b.date)),"variable")}
+let historySelection="";
+function historyEntries(){
+ const planned=state.variable.filter(r=>r.date<=anchor&&relevant(r)).map(r=>({kind:"variable",date:r.date,row:r}));
+ const adjustments=state.actual.filter(r=>r.date<=anchor&&valueAt(state,r.assetId)?.owner===state.prefs.scope).map(r=>({kind:"actual",date:r.date,row:r}));
+ return [...planned,...adjustments].sort((a,b)=>b.date.localeCompare(a.date)||((a.kind==="actual")-(b.kind==="actual"))*-1)
+}
+function renderHistoryMonth(entries=historyEntries()){
+ const months=[...new Set(entries.map(e=>e.date.slice(0,7)))];
+ if(!months.includes(historySelection))historySelection=months[0]||"";
+ $("#historyDetails").hidden=!entries.length;
+ $("#historyCount").textContent=entries.length+"件";
+ $("#historyMonth").innerHTML=months.map(m=>op(m,m.replace("-","年")+"月",historySelection)).join("");
+ $("#historyList").innerHTML=entries.filter(e=>e.date.slice(0,7)===historySelection).map(e=>{
+  const r=e.row;if(e.kind==="actual"){const a=valueAt(state,r.assetId),gap=Math.round(signedBalance(a.type,r.balance)-r.forecast);return itemHtml(a.name+"・残高調整",jpDate(r.date),fmtSigned(gap)+" 万円","actual",r.id,"",gap<0?"negative":gap>0?"positive":"")}
+  return itemHtml(r.name,jpDate(r.date)+"｜過去の予定",signFor(r.type)+amt(r.amount),"variable",r.id,"",typeColor(r.type));
+ }).join("")||empty("記録はありません");
+}
+function renderVariable(){const next=[...state.variable].filter(r=>r.date>anchor&&relevant(r)).sort((a,b)=>a.date.localeCompare(b.date));$("#variableList").innerHTML=next.length?groupedFlows(next,"variable"):'<div class="card">'+empty("今後の予定はありません")+'</div>';renderHistoryMonth()}
+
 function renderSettings(){$("#baseDate").value=state.base;$("#groupList").innerHTML=state.groups.map(g=>'<div class="item"><div><div class="item-name">'+esc(g)+'</div><div class="item-sub">資産・負債 '+state.assets.filter(a=>a.owner===g).length+'件</div></div><div class="actions"><button class="tiny-button" data-edit="group" data-id="'+esc(g)+'">編集</button><button class="tiny-button danger" data-delete="group" data-id="'+esc(g)+'">削除</button></div></div>').join("");$("#categoryList").innerHTML=state.categories.map(c=>'<div class="labeltag">'+esc(c)+(DEFAULT_CATS.includes(c)?"":' <button data-delete-cat="'+esc(c)+'" aria-label="'+esc(c)+'を削除">×</button>')+'</div>').join("");$("#lastBackup").textContent=state.lastBackup?"前回バックアップ作成："+new Date(state.lastBackup).toLocaleString("ja-JP"):"バックアップはまだありません。";if(loadError)$("#dataStatus").textContent=loadError}
 function formValues(){return Object.fromEntries(new FormData($("#editorForm")).entries())}
 const optAssets=(sel,filter=()=>true)=>'<option value="">選択してください</option>'+state.assets.filter(filter).map(a=>op(a.id,a.owner+" ／ "+a.name,sel)).join("");
-function openEditor(kind,id="",defaults={}){if(kind==="group"){editContext={kind,id,row:{name:id}};$("#editorTitle").textContent=id?"キャッシュフローを編集":"キャッシュフローを追加";$("#editorFields").innerHTML='<div class="form-grid">'+field("名称",txt("name",id,"required maxlength=30 placeholder=例：事業"),true)+'</div>';$("#editorError").textContent="";$("#editor").showModal();return}let row=(kind==="asset"?state.assets:state[kind]).find(a=>a.id===id)||{};editContext={kind,id,row,defaults};$("#editorTitle").textContent=({asset:"資産・負債",recurring:"定期収支",variable:"変動収支",actual:"残高実績"})[kind]+(id?"を編集":"を登録");$("#editorError").textContent="";if(kind==="asset")renderAssetForm(row);else if(kind==="actual")renderActualForm(row,defaults);else renderFlowForm(kind,row);$("#editor").showModal()}
+function openEditor(kind,id="",defaults={}){if(kind==="group"){editContext={kind,id,row:{name:id}};$("#editorTitle").textContent=id?"キャッシュフローを編集":"キャッシュフローを追加";$("#editorFields").innerHTML='<div class="form-grid">'+field("名称",txt("name",id,"required maxlength=30 placeholder=例：事業"),true)+'</div>';$("#editorError").textContent="";$("#editor").showModal();return}let row=(kind==="asset"?state.assets:state[kind]).find(a=>a.id===id)||{};editContext={kind,id,row,defaults};$("#editorTitle").textContent=kind==="actual"?(id?"残高調整を編集":"残高を更新"):kind==="asset"&&id?"項目設定":({asset:"資産・負債",recurring:"定期収支",variable:"変動収支"})[kind]+(id?"を編集":"を登録");$("#editorError").textContent="";if(kind==="asset")renderAssetForm(row);else if(kind==="actual")renderActualForm(row,defaults);else renderFlowForm(kind,row);$("#editor").showModal()}
 function renderAssetForm(a){
  let l=a.loan||{},type=a.type||"預貯金",linked=a.id&&state.recurring.concat(state.variable).some(r=>r.from===a.id||r.to===a.id)||a.id&&state.actual.some(r=>r.assetId===a.id);
- $("#editorFields").innerHTML='<div class="form-grid">'+field("名称",txt("name",a.name,"required maxlength=60 placeholder=例：銀行口座"),true)+field("所属",select("owner",state.groups.map(o=>op(o,o,a.owner||state.prefs.scope)).join("")))+field("種類",select("type",TYPES.map(t=>op(t,t,type)).join("")))+field("基準日残高（万円）",num("balance",a.balance!=null?a.balance/10000:"",type==="負債"?"0":"-10000000000"))+field("年間増減率（%）",num("rate",a.rate??0,"-99.9","100","0.01"))+'</div><p class="note" style="margin-top:7px">基準日：'+jpDate(state.base)+'。残高の実績修正は別途入力できます。</p>'+
+ $("#editorFields").innerHTML='<div class="form-grid">'+field("名称",txt("name",a.name,"required maxlength=60 placeholder=例：銀行口座"),true)+field("所属",select("owner",state.groups.map(o=>op(o,o,a.owner||state.prefs.scope)).join("")))+field("種類",select("type",TYPES.map(t=>op(t,t,type)).join("")))+field("初期残高（基準日・万円）",num("balance",a.balance!=null?a.balance/10000:"",type==="負債"?"0":"-10000000000"))+field("年間増減率（%）",num("rate",a.rate??0,"-99.9","100","0.01"))+'</div><p class="note" style="margin-top:7px">基準日：'+jpDate(state.base)+'。現在の残高は一覧の金額をタップして更新してください。</p>'+
  '<div class="fieldgroup" id="loanFields" '+(type==="負債"?"":"hidden")+'><h3>返済設定</h3><label class="field">返済方法'+select("loanMode",Object.entries({manual:"手動（自動返済なし）",principal:"元金均等",annuity:"元利均等",fixed:"毎月定額"}).map(([k,v])=>op(k,v,l.mode||"manual")).join(""))+'</label><p class="note">手動返済では「資産移動」を登録し、利息を支出として別に入力します。</p><div id="autoLoan" class="form-grid">'+field("引落元資産",select("loanSource",optAssets(l.source,x=>x.type!=="負債"&&x.id!==a.id)))+field("初回返済日",date("loanFirst",l.first||plusMonths(state.base,1)))+field("年利（%）",num("loanRate",l.rate??0,"0","100","0.01"))+field("返済期間（月）",num("loanTerm",l.term??420,"1","600","1"))+field("毎月返済額（万円）",num("loanPayment",l.payment!=null?l.payment/10000:5,"0.0001","10000000000"))+'</div><div id="rateChanges" class="form-section"><div class="row"><h3>将来の金利変更（任意）</h3><button type="button" class="button ghost" id="addRate">＋ 追加</button></div><div id="rateRows"></div></div></div>';
  const rows=$("#rateRows");for(const c of l.changes||[])addRateRow(c.date,c.rate);
  $("#addRate").onclick=()=>addRateRow(plusMonths(state.base,12),l.rate??0);
@@ -349,32 +367,50 @@ function addRateRow(d,r){const el=document.createElement("div");el.className="ra
 function renderFlowForm(kind,r){if(!state.assets.length){$("#editorFields").innerHTML='<p class="note">先に資産を登録してください。</p>';$("#editorSave").disabled=true;return}
  let type=r.type||"expense",defaultCash=state.assets.find(a=>a.owner===state.prefs.scope&&a.type==="預貯金")?.id,form='<div class="form-grid">'+field("名称",txt("name",r.name,"required maxlength=60 placeholder=例：給与"),true)+field("種類",select("type",["income","expense","transfer"].map(t=>op(t,typeLabel(t),type)).join("")))+field("金額（万円）",num("amount",r.amount!=null?r.amount/10000:"","0.0001"))+field("引落・移動元",select("from",optAssets(r.from||defaultCash)))+field("入金・移動先",select("to",optAssets(r.to||defaultCash)))+field("支出の分類",select("category",state.categories.map(c=>op(c,c,r.category||"基礎")).join("")));
  if(kind==="recurring")form+=field("頻度（間隔）",num("every",r.every||1,"1","600","1"))+field("周期",select("unit",Object.entries({day:"日ごと",week:"週間ごと",month:"か月ごと",year:"年ごと"}).map(([k,v])=>op(k,v,r.unit||"month")).join("")))+field("開始日",date("start",r.start||plusDays(state.base,1),"required"))+field("終了日（任意）",date("end",r.end||""))+field("年間増減率（%）",num("rate",r.rate??0,"-99.9","100","0.01"))+'</div><p class="note">開始日を基準に繰り返し、毎年の周年日に金額を増減します。月末日はその月の最終日に調整します。</p>';
- else form+=field("予定日",date("date",r.date||plusDays(state.base,1),"required"))+'</div>';
+ else form+=field("予定日",date("date",r.date||plusDays(anchor,1),"required"))+'</div>';
  $("#editorFields").innerHTML=form;
  const f=$("#editorForm"),refresh=()=>{const t=f.elements.type.value,from=f.elements.from,to=f.elements.to,category=f.elements.category;let oldFrom=from.value,oldTo=to.value;from.innerHTML=optAssets(oldFrom,a=>t==="transfer"||a.type!=="負債");to.innerHTML=optAssets(oldTo,a=>t==="transfer"||a.type!=="負債");
  for(const [el,hide] of [[from,t==="income"],[to,t==="expense"],[category,t!=="expense"]]){el.disabled=hide;el.required=!hide;el.closest("label").hidden=hide}};
  f.elements.type.onchange=refresh;refresh();
 }
-function renderActualForm(r,def){if(!state.assets.length){$("#editorFields").innerHTML='<p class="note">先に資産を登録してください。</p>';$("#editorSave").disabled=true;return}
- $("#editorFields").innerHTML='<div class="form-grid">'+field("対象資産・負債",select("assetId",optAssets(r.assetId||def.assetId)),true)+field("実績日",date("date",r.date||anchor,"required"))+field("実際の残高（万円）",num("balance",r.balance!=null?r.balance/10000:"","-10000000000"))+'</div><p class="note">この日の終了時点の実績として保存します。負債は正の残高で入力。入力しなければ予測が続きます。</p><div class="fieldgroup"><p class="sub">入力前の推計残高</p><div class="money" id="actualForecast">対象と日付を選択</div></div>';
- const f=$("#editorForm"),refresh=()=>{let a=valueAt(state,f.elements.assetId.value),d=f.elements.date.value;if(!a||!dateOK(d)||d<state.base){$("#actualForecast").textContent="対象と基準日以降の日付を選択";return}f.elements.balance.min=a.type==="負債"?"0":"-10000000000";let m=runModel(state,d,[d],r.id),forecast=r.id&&r.assetId===a.id&&r.date===d?r.forecast:(m.snapshots[d]?.[a.id]||0);$("#actualForecast").textContent=amt(a.type==="負債"?-forecast:forecast)};
- f.elements.assetId.onchange=refresh;f.elements.date.onchange=refresh;refresh();
+function actualContext(assetId,dateValue,editId=""){
+ const a=valueAt(state,assetId);if(!a||!dateOK(dateValue)||dateValue<state.base||dateValue>anchor)return null;
+ const same=state.actual.find(x=>x.assetId===assetId&&x.date===dateValue);
+ const prior=same?same.forecast:(runModel(state,dateValue,[dateValue],editId).snapshots[dateValue]?.[assetId]||0);
+ return {asset:a,same,prior,actual:same?same.balance:Math.round(a.type==="負債"?-prior:prior)}
+}
+function renderActualForm(r,def){
+ if(!state.assets.length){$("#editorFields").innerHTML='<p class="note">先に資産を登録してください。</p>';$("#editorSave").disabled=true;return}
+ const assetId=r.assetId||def.assetId||assetTypeScope()[0]?.id||state.assets[0].id,d=r.date||anchor,c=actualContext(assetId,d,r.id),value=r.balance!=null?r.balance:c?.actual;
+ $("#editorFields").innerHTML='<div class="form-grid">'+field("項目",select("assetId",optAssets(assetId)),true)+field("更新日",date("date",d,"required"))+field("実際の残高（万円）",num("balance",value!=null?value/10000:"",c?.asset.type==="負債"?"0":"-10000000000"))+field("メモ（任意）",'<textarea name="memo" rows="2" maxlength="200" placeholder="例：家具の購入">'+esc(r.memo??c?.same?.memo??"")+'</textarea>',true)+'</div><div class="update-preview"><div class="line"><span>更新前の予測残高</span><strong class="money" id="actualForecast">—</strong></div><div class="line"><span>残高調整</span><strong class="money" id="actualGap">—</strong></div></div><p class="note" style="margin-top:9px">更新日の終了時点の残高を入力してください。差分は変動収支の過去の記録に自動反映されます。負債は正の残高で入力します。</p>';
+ const f=$("#editorForm"),refresh=(resetBalance=false)=>{
+  const context=actualContext(f.elements.assetId.value,f.elements.date.value,r.id),pf=$("#actualForecast"),gapEl=$("#actualGap");
+  if(!context){pf.textContent="基準日から今日まで";gapEl.textContent="—";gapEl.className="money";return}
+  const debt=context.asset.type==="負債";f.elements.balance.min=debt?"0":"-10000000000";
+  if(resetBalance){f.elements.balance.value=context.actual/10000;f.elements.memo.value=context.same?.memo||""}
+  pf.textContent=amt(debt?-context.prior:context.prior);
+  const raw=f.elements.balance.value,valid=raw!==""&&Number.isFinite(Number(raw))&&(!debt||Number(raw)>=0);
+  if(!valid){gapEl.textContent="—";gapEl.className="money";return}
+  const gap=Math.round(signedBalance(context.asset.type,yen(raw))-context.prior);gapEl.textContent=fmtSigned(gap)+" 万円";gapEl.className="money "+(gap<0?"negative":gap>0?"positive":"");
+ };
+ f.elements.assetId.onchange=()=>refresh(true);f.elements.date.onchange=()=>refresh(true);f.elements.balance.oninput=()=>refresh(false);refresh(false);
 }
 function getEditorData(){const {kind,id,row}=editContext,v=formValues(),newId=id||makeId(),f=$("#editorForm");
  const need=(x,m)=>{if(!x)throw Error(m)};
  if(kind==="group"){let name=v.name?.trim();need(name,"名称を入力してください。");need(name!=="all","この名称は使用できません。");need(!state.groups.some(g=>g===name&&g!==id),"同じ名前のキャッシュフローがあります。");return {name}}
  if(kind==="asset"){
   const a={id:newId,name:v.name.trim(),owner:v.owner,type:v.type,balance:yen(v.balance),rate:v.type==="負債"?0:Number(v.rate)};
-  need(a.name,"名称を入力してください。");if(id&&row.type!==a.type){const refs=state.recurring.concat(state.variable).some(r=>r.from===id||r.to===id)||state.assets.some(x=>x.loan?.source===id)||state.actual.some(x=>x.assetId===id);if(refs)throw Error("関連する収支・実績・返済設定を解除してから種類を変更してください。")}
+  need(a.name,"名称を入力してください。");if(id&&row.type!==a.type){const refs=state.recurring.concat(state.variable).some(r=>r.from===id||r.to===id)||state.assets.some(x=>x.loan?.source===id)||state.actual.some(x=>x.assetId===id);if(refs)throw Error("関連する収支・残高調整・返済設定を解除してから種類を変更してください。")}
   if(a.type==="負債"){a.loan={mode:v.loanMode||"manual"};if(a.loan.mode!=="manual"){const l=a.loan;l.source=v.loanSource;l.first=v.loanFirst;l.rate=Number(v.loanRate);l.term=a.loan.mode==="fixed"?600:Number(v.loanTerm);l.payment=a.loan.mode==="fixed"?yen(v.loanPayment):0;l.changes=$$(".rate-row").map(el=>({date:el.querySelector('[name="changeDate"]').value,rate:Number(el.querySelector('[name="changeRate"]').value)})).sort((x,y)=>x.date.localeCompare(y.date));
    need(l.source,"引落元資産を選択してください。");need(dateOK(l.first)&&l.first>state.base,"初回返済日は基準日より後の日付にしてください。");need(new Set(l.changes.map(x=>x.date)).size===l.changes.length,"同じ日に複数の金利変更は登録できません。");}}
   return a;
  }
  if(kind==="actual"){
-  let a=valueAt(state,v.assetId);need(a,"対象を選択してください。");need(dateOK(v.date)&&v.date>=state.base&&v.date<=anchor,"実績日は基準日から現在までの日付を指定してください。");
-  need(!state.actual.some(x=>x.id!==id&&x.assetId===a.id&&x.date===v.date),"同じ資産・日付の実績がすでにあります。既存の実績を編集してください。");
-  let prior=runModel(state,v.date,[v.date],id).snapshots[v.date]?.[a.id]||0;
-  return {id:newId,assetId:a.id,date:v.date,balance:yen(v.balance),forecast:id&&row.date===v.date&&row.assetId===a.id?row.forecast:prior};
+  const a=valueAt(state,v.assetId);need(a,"対象を選択してください。");need(dateOK(v.date)&&v.date>=state.base&&v.date<=anchor,"更新日は基準日から今日までの日付を指定してください。");
+  const same=state.actual.find(x=>x.assetId===a.id&&x.date===v.date);need(!id||!same||same.id===id,"この日にはすでに残高更新があります。過去の記録から対象を編集してください。");
+  const context=actualContext(a.id,v.date,id);need(context,"更新日を確認してください。");
+  const balance=yen(v.balance);need(Number.isFinite(balance)&&(a.type!=="負債"||balance>=0),"残高を確認してください。");
+  return {id:same?.id||newId,assetId:a.id,date:v.date,balance,forecast:context.prior,memo:(v.memo||"").trim().slice(0,200)};
  }
  const r={id:newId,name:v.name?.trim(),type:v.type,amount:yen(v.amount),from:v.type==="income"?"":v.from,to:v.type==="expense"?"":v.to,category:v.type==="expense"?v.category:"基礎"};
  need(r.name,"名称を入力してください。");need(!(r.type==="transfer"&&r.from===r.to),"移動元と移動先は別の資産・負債にしてください。");
@@ -391,9 +427,9 @@ function remove(kind,id){
  if(kind==="group"){if(state.groups.length<=1){alert("キャッシュフローは最低1つ必要です。");return}if(state.assets.some(a=>a.owner===id)){alert("このキャッシュフローに資産・負債があります。所属を変更するか、項目を削除してから実行してください。");return}if(!confirm("「"+id+"」を削除しますか？"))return;state.groups=state.groups.filter(g=>g!==id);if(state.prefs.scope===id)state.prefs.scope=state.groups[0];update();return}
  const key=kind==="asset"?"assets":kind,old=state[key].find(x=>x.id===id);if(!old)return;
  if(kind==="asset"){let n=state.recurring.concat(state.variable).filter(x=>x.from===id||x.to===id).length,m=state.actual.filter(x=>x.assetId===id).length,l=state.assets.filter(x=>x.loan?.source===id).length;
-  if(!confirm("「"+old.name+"」を削除しますか？\n関連収支 "+n+"件、実績 "+m+"件も削除され、返済引落元にしている負債 "+l+"件は手動返済に変更されます。"))return;
+  if(!confirm("「"+old.name+"」を削除しますか？\n関連収支 "+n+"件、残高調整 "+m+"件も削除され、返済引落元にしている負債 "+l+"件は手動返済に変更されます。"))return;
   state.recurring=state.recurring.filter(x=>x.from!==id&&x.to!==id);state.variable=state.variable.filter(x=>x.from!==id&&x.to!==id);state.actual=state.actual.filter(x=>x.assetId!==id);state.assets.forEach(a=>{if(a.loan?.source===id)a.loan={mode:"manual"}});state.prefs.hidden=state.prefs.hidden.filter(x=>x!==id);
- }else if(!confirm("この登録を削除しますか？"))return;
+ }else if(!confirm(kind==="actual"?"この残高調整を削除すると、以後の予測残高が再計算されます。削除しますか？":"この登録を削除しますか？"))return;
  state[key]=state[key].filter(x=>x.id!==id);update();
 }
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
@@ -408,12 +444,13 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 });
 document.addEventListener("change",e=>{let el=e.target;if(el.dataset.assetToggle){let id=el.dataset.assetToggle;state.prefs.hidden=el.checked?state.prefs.hidden.filter(x=>x!==id):[...new Set([...state.prefs.hidden,id])];update()}});
 $("#periodSlider").oninput=e=>{const n=PERIODS[Number(e.target.value)];if(n&&n!==state.prefs.range){state.prefs.range=n;selected=n;update()}};
+$("#historyMonth").onchange=e=>{historySelection=e.target.value;renderHistoryMonth()};
 $("#summaryMonth").onchange=e=>{if(dateOK(e.target.value+"-01")){state.prefs.summaryMonth=e.target.value;update()}};
 $("#editorForm").onsubmit=e=>{e.preventDefault();try{applyEdit(getEditorData())}catch(err){$("#editorError").textContent=err.message||"登録内容を確認してください。"}};
 $("#closeEditor").onclick=closeEditor;$("#cancelEditor").onclick=closeEditor;$("#editor").addEventListener("close",()=>{$("#editorSave").disabled=false;editContext=null});
 $("#baseForm").onsubmit=e=>{e.preventDefault();let d=$("#baseDate").value;if(!dateOK(d)||d>localToday()){ $("#baseMessage").textContent="今日以前の基準日を指定してください。";return}if(d===state.base)return;
  if(state.assets.length&&!confirm("基準日を変更すると登録中の残高の基準が変わります。収支と実績も新しい基準日から計算されます。続けますか？"))return;
- let next=structuredClone(state);if(next.actual.some(r=>r.date<d)){ $("#baseMessage").textContent="変更先の日付より前に実績があるため変更できません。";return}if(next.assets.some(a=>a.loan?.mode&&a.loan.mode!=="manual"&&a.loan.first<=d)){ $("#baseMessage").textContent="初回返済日より後へ基準日を変更するには、先に自動返済設定を調整してください。";return}
+ let next=structuredClone(state);if(next.actual.some(r=>r.date<d)){ $("#baseMessage").textContent="変更先の日付より前に残高調整があるため変更できません。";return}if(next.assets.some(a=>a.loan?.mode&&a.loan.mode!=="manual"&&a.loan.first<=d)){ $("#baseMessage").textContent="初回返済日より後へ基準日を変更するには、先に自動返済設定を調整してください。";return}
  next.base=d;next.prefs.summaryMonth=d.slice(0,7);state=next;$("#baseMessage").textContent="基準日を変更しました。";update()};
 $("#categoryForm").onsubmit=e=>{e.preventDefault();let c=$("#categoryName").value.trim();if(!c||state.categories.includes(c))return;state.categories.push(c);$("#categoryName").value="";update()};
 function reset(sample,withPreset=true){state=sample?demoState():withPreset?presetState():blankState();storageOK=true;forceWrite=true;loadError="";selected=12;update();changePage("dashboard")}
