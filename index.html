@@ -63,6 +63,35 @@ input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit
  .form-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  .form-footer .button{min-width:0;white-space:normal;padding-inline:8px}
 }
+/* v2.7: consistent control heights, actions, and wrapping */
+:root{--control-height:46px;--action-width:100px}
+#baseForm,#categoryForm{display:grid;grid-template-columns:minmax(0,1fr) var(--action-width);gap:8px;align-items:end}
+#baseForm>input,#categoryForm>input,#baseForm>.button,#categoryForm>.button{height:var(--control-height);min-height:var(--control-height);max-width:100%;width:100%;margin:0;box-sizing:border-box;line-height:1.25}
+#baseForm>input,#categoryForm>input{min-width:0;display:block}
+#baseForm>.button,#categoryForm>.button{padding:0 8px;white-space:normal}
+#page-settings .input-actions:not(form){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+#page-settings .input-actions:not(form)>.button{width:100%;height:var(--control-height);min-width:0;min-height:var(--control-height);padding-inline:8px;white-space:normal;line-height:1.25}
+.actions,.item-end .actions{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.actions>.tiny-button,.item-end>.tiny-button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:36px;line-height:1.35;font-size:12px;padding:6px 9px}
+@media(pointer:coarse){.actions>.tiny-button,.item-end>.tiny-button{min-height:40px}}
+.settings-section+.settings-section{margin-top:0}
+#baseMessage:empty,#categoryMessage:empty,#dataStatus:empty,#editorError:empty{display:none}
+.settings-section .list{margin-top:0}
+.item>*,.item-end,.line>*,.row>*{min-width:0}
+.item-end{max-width:100%}.item-end .money,.line strong,.chart-assets .check-amount{overflow-wrap:anywhere}
+.line>strong{text-align:right}
+.summary-details{max-width:100%;overflow-x:auto}
+#categoryList .labeltag{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:350px){:root{--action-width:88px}.actions,.item-end .actions{gap:5px}.actions>.tiny-button,.item-end>.tiny-button{padding-inline:7px}}
+/* v2.8: asset names, amounts and actions share one row */
+.asset-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content) max-content;gap:8px;align-items:center;padding:12px 0}
+.asset-row .item-name{font-size:17px;font-weight:700;line-height:1.35;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.asset-row .balance-update{font-size:17px;min-width:0;max-width:100%;font-weight:730;line-height:1.35;justify-self:end;white-space:nowrap;letter-spacing:-.25px;min-height:40px}
+.asset-row .balance-update span{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.asset-row .actions{gap:5px;flex-wrap:nowrap;justify-self:end}
+.asset-row .actions>.tiny-button{font-size:11px;min-width:40px;min-height:40px;padding-inline:6px}
+@media(max-width:660px){.asset-row{gap:6px;padding:11px 0}.asset-row .item-name,.asset-row .balance-update{font-size:17px}}
+@media(max-width:350px){.asset-row{gap:5px}.asset-row .item-name,.asset-row .balance-update{font-size:16px}.asset-row .actions{gap:4px}.asset-row .actions>.tiny-button{min-width:36px;padding-inline:5px}}
 </style>
 </head>
 <body>
@@ -105,11 +134,11 @@ input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit
 </section>
 <section class="page" id="page-settings" hidden aria-label="設定">
 <div><h2>設定</h2><p class="sub">シミュレーションと端末内データ管理</p></div>
-<div class="card settings-section"><div class="row"><h3>キャッシュフロー</h3><button class="button ghost" data-add="group">＋ 追加</button></div><p class="note">グループごとに資産と収支を管理します。</p><div id="groupList" class="list"></div></div><div class="card settings-section"><h3>基準日</h3><p class="note">シミュレーションを始める日です。最初に登録する残高はこの日の終了時点の金額です。残高更新は基準日以降の日付で行い、普段は変更不要です。</p><form id="baseForm" class="input-actions"><label class="field">基準日<input type="date" id="baseDate" min="1900-01-01" max="2200-12-31" required></label><button class="button ghost" type="submit">変更する</button></form><p id="baseMessage" class="status"></p></div>
-<div class="card settings-section"><h3>支出の分類</h3><p class="note">基礎・ゆとりを基本に、自分で項目を追加できます。</p><div id="categoryList" class="asset-checks"></div><form id="categoryForm" class="input-actions"><input id="categoryName" maxlength="30" required placeholder="分類の名前" style="max-width:260px"><button type="submit" class="button ghost">追加</button></form></div>
+<div class="card settings-section"><div class="row"><h3>キャッシュフロー</h3><button class="button ghost" data-add="group">＋ 追加</button></div><p class="note">グループごとに資産と収支を管理します。</p><div id="groupList" class="list"></div></div><div class="card settings-section"><h3>基準日</h3><p class="note">シミュレーションを始める日です。最初に登録する残高はこの日の終了時点の金額です。残高更新は基準日以降の日付で行い、普段は変更不要です。</p><form id="baseForm" class="input-actions"><input type="date" id="baseDate" aria-label="基準日" min="1900-01-01" max="2200-12-31" required><button class="button ghost" type="submit">変更する</button></form><p id="baseMessage" class="status" role="status"></p></div>
+<div class="card settings-section"><h3>支出の分類</h3><p class="note">基礎・ゆとりを基本に、自分で項目を追加できます。</p><div id="categoryList" class="asset-checks"></div><form id="categoryForm" class="input-actions"><input id="categoryName" maxlength="30" required placeholder="分類の名前" aria-label="分類の名前"><button type="submit" class="button ghost">追加</button></form><p id="categoryMessage" class="status" role="status"></p></div>
 <div class="card settings-section"><h3>データ保存</h3><p class="note">入力情報はこのブラウザ内だけに保存します。通信・外部サービス連携はありません。ブラウザの消去や端末変更に備え、バックアップを保管してください。</p><div class="input-actions"><button class="button" id="backup">バックアップ</button><button class="button ghost" id="restore">復元</button><input type="file" id="restoreFile" accept=".json,application/json" hidden></div><p class="sub" id="lastBackup"></p><p class="status" id="dataStatus"></p></div>
 <div class="card settings-section"><h3>初期化</h3><div class="input-actions"><button class="button ghost" id="loadSample">サンプルに切り替え</button><button class="button danger" id="resetData">すべて削除</button></div><p class="note">初期化は現在のデータを置き換えます。必要に応じてバックアップしてください。</p></div>
-<p class="note">HouseFlow v2.6 · 予測は設定された条件で計算する簡易モデルです。税金、資産売却費用等は収支項目として入力してください。投資収益や金利を保証するものではありません。</p>
+<p class="note">HouseFlow v2.8 · 予測は設定された条件で計算する簡易モデルです。税金、資産売却費用等は収支項目として入力してください。投資収益や金利を保証するものではありません。</p>
 </section>
 </main>
 <dialog id="editor"><div class="dialog-head"><h2 id="editorTitle"></h2><button type="button" id="closeEditor" aria-label="閉じる">×</button></div><form id="editorForm"><div id="editorFields"></div><p class="form-message" id="editorError" role="alert"></p><div class="form-footer"><button type="button" class="button ghost" id="cancelEditor">キャンセル</button><button type="submit" class="button" id="editorSave">保存する</button></div></form></dialog>
@@ -125,8 +154,8 @@ function plusMonths(s,n){let d=new Date(day(s)),y=d.getUTCFullYear(),m=d.getUTCM
 const monthEnd=s=>{let [y,m]=s.slice(0,7).split("-").map(Number);return iso(Date.UTC(y,m,0))};
 const makeId=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const yen=n=>Math.round(Number(n)*10000);
-const fmt=n=>Number(n/10000).toLocaleString("ja-JP",{maximumFractionDigits:2});
-const fmtSigned=n=>(n>0?"+":n<0?"−":"")+fmt(Math.abs(n));
+const fmt=n=>Number(Math.abs(n)<500?0:n/10000).toLocaleString("ja-JP",{maximumFractionDigits:1});
+const fmtSigned=n=>(n>=500?"+":n<=-500?"−":"")+fmt(Math.abs(n));
 const signedBalance=(type,balance)=>type==="負債"?-Math.abs(balance):balance;
 function blankState(base=localToday()){return {version:VERSION,base,groups:[...DEFAULT_GROUPS],assets:[],recurring:[],variable:[],actual:[],categories:[...DEFAULT_CATS],sample:false,lastBackup:null,prefs:{scope:"自分",range:12,mode:"total",hidden:[],summaryMonth:base.slice(0,7)}}}
 function presetState(base=localToday(),sample=false){const s=blankState(base);s.sample=sample;
@@ -189,7 +218,12 @@ function runModel(s,end,targets=[],skipActual=""){
   for(const ev of list.filter(x=>x.kind==="loan")){
    const a=ev.asset,l=a.loan,owing=Math.max(0,-bal[a.id]);if(owing<.01)continue;
    const interest=Math.round(owing*paymentRate(l,date)/1200),r=paymentRate(l,date);let principal=0,paidInterest=interest;
-   if(l.mode==="principal")principal=Math.min(owing,ev.index>=l.term-1?owing:a.balance/l.term);
+   if(l.mode==="principal"){
+    // Loan principal can become nonzero after the base date (e.g. a recorded new loan).
+    // Preserve the original equal-principal schedule for an existing positive opening balance.
+    if(!loanRuntime[a.id])loanRuntime[a.id]={principal:a.balance>0?a.balance/l.term:owing/Math.max(1,l.term-ev.index)};
+    principal=Math.min(owing,ev.index>=l.term-1?owing:loanRuntime[a.id].principal);
+   }
    else if(l.mode==="annuity"){
     const mem=loanRuntime[a.id];if(!mem||mem.rate!==r){loanRuntime[a.id]={rate:r,pay:annuity(owing,r,Math.max(1,l.term-ev.index))}}
     const pay=loanRuntime[a.id].pay;principal=Math.max(0,Math.min(owing,ev.index>=l.term-1?owing:pay-interest));paidInterest=Math.min(interest,pay);
@@ -267,7 +301,7 @@ const num=(name,value="",min="0",max="10000000000",step="0.0001")=>'<input type=
 const date=(name,value="",extra="")=>'<input type="date" name="'+name+'" value="'+esc(value)+'" min="1900-01-01" max="2200-12-31" '+extra+'>';
 const select=(name,options)=>'<select name="'+name+'">'+options+'</select>';
 const empty=message=>'<div class="empty">'+esc(message)+'</div>';
-const moneyClass=n=>n>0?"positive":n<0?"negative":"neutral";
+const moneyClass=n=>n>=500?"positive":n<=-500?"negative":"neutral";
 const moneyValue=(n,sign=n)=>'<span class="'+moneyClass(sign)+'">'+fmt(n)+'<small>万円</small></span>';
 const typeColor=t=>t==="income"?"positive":t==="expense"?"negative":"neutral";
 const signFor=t=>t==="income"?"+":t==="expense"?"−":"↔ ";
@@ -345,7 +379,7 @@ function itemHtml(name,sub,amount,kind,id,extra="",amountClass=""){return '<div 
 function renderAssets(){
  const b=model.snapshots[anchor]||{},aa=assetTypeScope();
  $("#assetKpis").innerHTML=kpi("資産合計",sumAssets(aa,b,a=>a.type!=="負債"))+kpi("負債合計",-sumAssets(aa,b,a=>a.type==="負債"),"",sumAssets(aa,b,a=>a.type==="負債"))+kpi("純資産",sumAssets(aa,b));
- $("#assetsList").innerHTML='<div class="card"><div class="asset-list-header"><h3>登録項目</h3><button class="button ghost" data-add="asset">＋ 項目追加</button></div>'+(!aa.length?empty("資産・負債を追加してください"):aa.map(a=>{const debt=a.type==="負債",n=debt?-(b[a.id]||0):(b[a.id]||0);return '<div class="item compact-item"><div class="item-name">'+esc(a.name)+'</div><div class="item-end"><button class="balance-update '+moneyClass(b[a.id]||0)+'" data-actual="'+esc(a.id)+'" aria-label="'+esc(a.name)+'の残高を更新"><span>'+amt(n)+'</span></button><div class="actions"><button class="tiny-button" data-edit="asset" data-id="'+esc(a.id)+'">設定</button><button class="tiny-button danger" data-delete="asset" data-id="'+esc(a.id)+'">削除</button></div></div></div>'}).join(""))+'</div>';
+ $("#assetsList").innerHTML='<div class="card"><div class="asset-list-header"><h3>登録項目</h3><button class="button ghost" data-add="asset">＋ 項目追加</button></div>'+(!aa.length?empty("資産・負債を追加してください"):aa.map(a=>{const debt=a.type==="負債",n=debt?-(b[a.id]||0):(b[a.id]||0);return '<div class="item asset-row"><div class="item-name" title="'+esc(a.name)+'">'+esc(a.name)+'</div><button class="balance-update '+moneyClass(b[a.id]||0)+'" data-actual="'+esc(a.id)+'" aria-label="'+esc(a.name)+'の残高を更新：'+esc(amt(n))+'"><span>'+amt(n)+'</span></button><div class="actions"><button class="tiny-button" data-edit="asset" data-id="'+esc(a.id)+'" aria-label="'+esc(a.name)+'の設定">設定</button><button class="tiny-button danger" data-delete="asset" data-id="'+esc(a.id)+'" aria-label="'+esc(a.name)+'を削除">削除</button></div></div>'}).join(""))+'</div>';
 }
 function flowSub(r){const t=r.type==="income"?nameOf(r.to):r.type==="expense"?nameOf(r.from):nameOf(r.from)+" → "+nameOf(r.to);return typeLabel(r.type)+"｜"+t+(r.type==="expense"?"｜"+r.category:"")}
 function cycleLabel(r){const u={day:"日",week:"週間",month:"か月",year:"年"}[r.unit];return r.every===1?(r.unit==="day"?"毎日":r.unit==="week"?"毎週":r.unit==="month"?"毎月":"毎年"):r.every+u+"ごと"}
@@ -491,7 +525,8 @@ $("#baseForm").onsubmit=e=>{e.preventDefault();let d=$("#baseDate").value;if(!da
  if(state.assets.length&&!confirm("基準日を変更すると登録中の残高の基準が変わります。収支と実績も新しい基準日から計算されます。続けますか？"))return;
  let next=structuredClone(state);if(next.actual.some(r=>r.date<d)){ $("#baseMessage").textContent="変更先の日付より前に残高調整があるため変更できません。";return}if(next.assets.some(a=>a.loan?.mode&&a.loan.mode!=="manual"&&a.loan.first<=d)){ $("#baseMessage").textContent="初回返済日より後へ基準日を変更するには、先に自動返済設定を調整してください。";return}
  next.base=d;next.prefs.summaryMonth=d.slice(0,7);state=next;$("#baseMessage").textContent="基準日を変更しました。";update()};
-$("#categoryForm").onsubmit=e=>{e.preventDefault();let c=$("#categoryName").value.trim();if(!c||state.categories.includes(c))return;state.categories.push(c);$("#categoryName").value="";update()};
+$("#categoryName").oninput=()=>{$("#categoryMessage").textContent=""};
+$("#categoryForm").onsubmit=e=>{e.preventDefault();let c=$("#categoryName").value.trim();if(!c||state.categories.includes(c)){$("#categoryMessage").textContent=!c?"分類名を入力してください。":"同じ名前の分類があります。";return}state.categories.push(c);$("#categoryName").value="";$("#categoryMessage").textContent="分類を追加しました。";update()};
 function reset(sample,withPreset=true){state=sample?demoState():withPreset?presetState():blankState();storageOK=true;forceWrite=true;loadError="";selected=12;update();changePage("dashboard")}
 $("#newData").onclick=()=>{if(confirm("サンプルデータを消去して、自分のデータで始めますか？"))reset(false)};
 $("#resetData").onclick=()=>{if(confirm("すべてのデータを消去しますか？この操作は元に戻せません。"))reset(false,false)};
