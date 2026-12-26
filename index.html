@@ -162,12 +162,23 @@ input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit
 .header-right .save-state{line-height:1.25}
 @media(max-width:350px){.header-inner{gap:8px}.app-updated{font-size:11px}.brand{gap:6px}}
 .loan-check{color:var(--danger);overflow-wrap:anywhere;margin-top:10px}
+/* Neutral summary cards, and add controls next to the lists they populate. */
+.list-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.list-section-heading h3{min-width:0}
+.hero{background:var(--panel);color:var(--text);border:1px solid var(--border);box-shadow:var(--shadow)}
+.hero .hero-label,.hero .hero-sub{color:var(--secondary)}
+.hero-grid{border-top-color:var(--border);grid-template-columns:repeat(2,minmax(0,1fr))}
+.balance-pair>div+div{border-left-color:var(--border)}
+.hero .positive{color:var(--positive)}
+.hero .negative{color:var(--danger)}
+.hero .neutral{color:var(--secondary)}
+#recurringHero .month-field{background:var(--panel);color:var(--text);border-color:var(--border);min-width:0}
 </style>
 </head>
 <body>
 <header><div class="header-inner">
 <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M6 16l5-5 4 3 6-8M17 6h4v4"/></svg></div><div><h1>HouseFlow</h1><p class="sub"></p></div></div>
-<div class="header-right"><time id="appUpdated" class="app-updated" datetime="2026-12-26T14:26+09:00" title="アプリ更新日時（日本時間）">更新 2026/12/26 14:26</time><span id="saveState" class="save-state" role="status">端末内保存</span></div>
+<div class="header-right"><time id="appUpdated" class="app-updated" datetime="2026-12-26T15:07+09:00" title="アプリ更新日時（日本時間）">更新 2026/12/26 15:07</time><span id="saveState" class="save-state" role="status">端末内保存</span></div>
 </div></header>
 <nav aria-label="メインメニュー"><div class="nav-inner" id="nav"></div></nav>
 <main class="main">
@@ -190,16 +201,16 @@ input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit
 <div id="assetsList" class="asset-group"></div>
 </section>
 <section class="page" id="page-recurring" hidden aria-label="定期収支">
-<div class="page-heading"><div><h2>定期収支</h2><p class="sub">繰り返す収入・支出・資産移動</p></div><button class="round-add" data-add="recurring" aria-label="定期収支を追加">＋</button></div>
+<div class="page-heading"><div><h2>定期収支</h2><p class="sub">繰り返す収入・支出・資産移動</p></div></div>
 <div class="group-picker" id="recurringScopes"></div>
 <div class="hero" id="recurringHero"></div>
-<div class="grouped-list" id="recurringList"></div>
+<div class="page-block"><div class="list-section-heading"><h3>対象月の予定額</h3><button class="round-add" data-add="recurring" aria-label="定期収支を追加">＋</button></div><div class="grouped-list" id="recurringList"></div></div>
 <div class="card"><h3>自動ローン返済</h3><p class="note">このキャッシュフローからの元金・利息を自動反映します。同じ返済を定期収支に登録する必要はありません。</p><div id="loanList" class="list"></div><p class="loan-check note" id="loanOverlapNotice" role="status" hidden></p></div>
 </section>
 <section class="page" id="page-variable" hidden aria-label="変動収支">
-<div class="page-heading"><div><h2>変動収支</h2><p class="sub">単発の予定と残高調整</p></div><button class="round-add" data-add="variable" aria-label="変動収支を追加">＋</button></div>
+<div class="page-heading"><div><h2>変動収支</h2><p class="sub">単発の予定と残高調整</p></div></div>
 <div class="group-picker" id="variableScopes"></div>
-<div class="page-block"><h3>今後の予定</h3><div class="grouped-list" id="variableList"></div></div>
+<div class="page-block"><div class="list-section-heading"><h3>今後の予定</h3><button class="round-add" data-add="variable" aria-label="変動収支を追加">＋</button></div><div class="grouped-list" id="variableList"></div></div>
 <details class="card history-card" id="historyDetails" hidden><summary><span>過去の記録</span><span class="history-count" id="historyCount"></span></summary><div class="history-body"><div class="row"><span class="sub">対象月</span><select class="history-month" id="historyMonth" aria-label="過去の記録の対象月"></select></div><div id="historyList"></div><p class="note">過去の予定は、実際の支出・収入額を確定した記録ではありません。残高調整は現在の設定で計算した予測との差です。実際の残高は変更されません。</p></div></details>
 </section>
 <section class="page" id="page-settings" hidden aria-label="設定">
@@ -445,7 +456,7 @@ function visibleAssets(){return assetTypeScope().filter(a=>!state.prefs.hidden.i
 function renderDashboard(){
  const p=state.prefs,bs=model.snapshots[anchor]||{},end=model.snapshots[dates.at(-1)]||{},aa=assetTypeScope(),sa=visibleAssets(),current=sumAssets(sa,bs),future=sumAssets(sa,end);
  $("#dashDate").textContent=jpDate(anchor)+" 現在";
- $("#kpis").innerHTML='<div class="balance-pair"><div><div class="hero-label">現在の残高</div><div class="balance-amount">'+fmt(current)+'<small>万円</small></div></div><div><div class="hero-label">'+rangeLabel(p.range)+'後の残高</div><div class="balance-amount">'+fmt(future)+'<small>万円</small></div></div></div>';
+ $("#kpis").innerHTML='<div class="balance-pair"><div><div class="hero-label">現在の残高</div><div class="balance-amount '+moneyClass(current)+'">'+fmt(current)+'<small>万円</small></div></div><div><div class="hero-label">'+rangeLabel(p.range)+'後の残高</div><div class="balance-amount '+moneyClass(future)+'">'+fmt(future)+'<small>万円</small></div></div></div>';
  const periodIndex=Math.max(0,PERIODS.indexOf(p.range)),slider=$("#periodSlider");
  slider.value=String(periodIndex);slider.style.setProperty("--progress",(periodIndex/7*100)+"%");slider.setAttribute("aria-valuetext",rangeLabel(p.range));
  $("#periodLabels").innerHTML=PERIODS.map((n,i)=>'<span style="--step:'+i+'" class="'+(i===periodIndex?'active':'')+'">'+rangeLabel(n)+'</span>').join("");
@@ -507,7 +518,7 @@ function itemHtml(name,sub,amount,kind,id,extra="",amountClass="",status=false,f
 function renderAssets(){
  const b=model.snapshots[anchor]||{},aa=assetTypeScope();
  $("#assetKpis").innerHTML=kpi("資産合計",sumAssets(aa,b,a=>a.type!=="負債"))+kpi("負債合計",-sumAssets(aa,b,a=>a.type==="負債"),"",sumAssets(aa,b,a=>a.type==="負債"))+kpi("純資産",sumAssets(aa,b));
- $("#assetsList").innerHTML='<div class="card"><div class="asset-list-header"><h3>登録項目</h3><button class="button ghost" data-add="asset">＋ 項目追加</button></div>'+(!aa.length?empty("資産・負債を追加してください"):aa.map(a=>{const debt=a.type==="負債",n=debt?-(b[a.id]||0):(b[a.id]||0),start=assetStart(state,a),pending=start>anchor;const amount=pending?'<span class="asset-pending" title="開始日：'+jpDate(start)+'">'+compactDate(start)+'開始</span>':'<button class="balance-update '+moneyClass(b[a.id]||0)+'" data-actual="'+esc(a.id)+'" aria-label="'+esc(a.name)+'の残高を更新：'+esc(amt(n))+'"><span>'+amt(n)+'</span></button>';return '<div class="item asset-row"><div class="item-name" title="'+esc(a.name)+'">'+esc(a.name)+'</div>'+amount+'<div class="actions"><button class="tiny-button" data-edit="asset" data-id="'+esc(a.id)+'" aria-label="'+esc(a.name)+'の設定">設定</button><button class="tiny-button danger" data-delete="asset" data-id="'+esc(a.id)+'" aria-label="'+esc(a.name)+'を削除">削除</button></div></div>'}).join(""))+'</div>';
+ $("#assetsList").innerHTML='<div class="card"><div class="asset-list-header"><h3>登録項目</h3><button class="button ghost" data-add="asset">＋ 項目追加</button></div>'+(!aa.length?empty("資産・負債を追加してください"):aa.map(a=>{const debt=a.type==="負債",n=debt?-(b[a.id]||0):(b[a.id]||0),start=assetStart(state,a),pending=start>anchor;const amount=pending?'<span class="asset-pending" title="開始日：'+jpDate(start)+'">'+compactDate(start)+'開始</span>':'<button class="balance-update '+moneyClass(b[a.id]||0)+'" data-actual="'+esc(a.id)+'" aria-label="'+esc(a.name)+'の残高を更新：'+esc(amt(n))+'"><span>'+amt(n)+'</span></button>';return '<div class="item asset-row"><div class="item-name" title="'+esc(a.name)+'">'+esc(a.name)+'</div>'+amount+'<div class="actions"><button class="tiny-button" data-edit="asset" data-id="'+esc(a.id)+'" aria-label="'+esc(a.name)+'を編集">編集</button><button class="tiny-button danger" data-delete="asset" data-id="'+esc(a.id)+'" aria-label="'+esc(a.name)+'を削除">削除</button></div></div>'}).join(""))+'</div>';
 }
 function flowSub(r){const t=r.type==="income"?nameOf(r.to):r.type==="expense"?nameOf(r.from):nameOf(r.from)+" → "+nameOf(r.to);return typeLabel(r.type)+"｜"+t+(r.type==="expense"?"｜"+r.category:"")}
 function cycleLabel(r){const u={day:"日",week:"週間",month:"か月",year:"年"}[r.unit];return r.every===1?(r.unit==="day"?"毎日":r.unit==="week"?"毎週":r.unit==="month"?"毎月":"毎年"):r.every+u+"ごと"}
@@ -529,10 +540,10 @@ function groupedFlows(rows,kind,monthlyAmounts=null){
 }
 function renderRecurring(){
  const m=state.prefs.summaryMonth,tot=flowTotals(model.ledger,state.assets,m,state.prefs.scope),expense=tot.regularExpense+tot.regularPrincipal;
- $("#recurringHero").innerHTML='<div class="row"><div><div class="hero-title">月間定期収支</div><div class="hero-sub">'+m.replace("-","年")+"月"+(m===state.base.slice(0,7)?"（基準日以降）":"")+'</div></div><input type="month" id="recurringMonth" class="month-field" aria-label="対象月" value="'+esc(m)+'" style="background:#ffffff20;color:white;border-color:#ffffff50"></div><div class="hero-grid"><div><div class="hero-label">定期収入</div><div class="hero-number">'+fmt(tot.regularIncome)+'<small>万円</small></div></div><div><div class="hero-label">定期支出（元金含む）</div><div class="hero-number">'+fmt(expense)+'<small>万円</small></div></div></div><div class="row"><span class="hero-label">現金の増減（資産移動含む）</span><span class="hero-value">'+fmtSigned(tot.regularCash)+'<small>万円</small></span></div>';
+ $("#recurringHero").innerHTML='<div class="row"><div><div class="hero-title">月間定期収支</div><div class="hero-sub">'+m.replace("-","年")+"月"+(m===state.base.slice(0,7)?"（基準日以降）":"")+'</div></div><input type="month" id="recurringMonth" class="month-field" aria-label="対象月" value="'+esc(m)+'" ></div><div class="hero-grid"><div><div class="hero-label">定期収入</div><div class="hero-number '+moneyClass(tot.regularIncome)+'">'+fmt(tot.regularIncome)+'<small>万円</small></div></div><div><div class="hero-label">定期支出（元金含む）</div><div class="hero-number '+moneyClass(-expense)+'">'+fmt(expense)+'<small>万円</small></div></div></div><div class="row"><span class="hero-label">現金の増減（資産移動含む）</span><span class="hero-value '+moneyClass(tot.regularCash)+'">'+fmtSigned(tot.regularCash)+'<small>万円</small></span></div>';
  $("#recurringMonth").onchange=e=>selectSummaryMonth(e.target.value);
- const monthlyAmounts=recurringMonthAmounts(model.ledger,m);$("#recurringList").innerHTML='<p class="recurring-list-caption">対象月の予定額</p>'+groupedFlows(state.recurring.filter(relevant),"recurring",monthlyAmounts);
- const debts=state.assets.filter(a=>autoDebt(a)&&(state.prefs.scope==="all"||valueAt(state,a.loan.source)?.owner===state.prefs.scope));let loanRows=debts.map(a=>{const amount=model.ledger.filter(e=>e.type==="loan"&&e.to===a.id&&e.date.slice(0,7)===m).reduce((n,e)=>n+e.amount,0);return '<div class="item entry-row"><div class="entry-label"><span class="item-name" title="'+esc(a.name)+'">'+esc(a.name)+'</span></div><span class="money '+(amount?moneyClass(-amount):"neutral row-status")+'">'+(amount?fmtSigned(-amount)+" 万円":"予定なし")+'</span><div class="actions"><button class="tiny-button" data-edit="asset" data-id="'+esc(a.id)+'" aria-label="'+esc(a.name)+'の設定">設定</button></div></div>'}).join("");$("#loanList").innerHTML=loanRows||empty("自動返済の負債はありません");
+ const monthlyAmounts=recurringMonthAmounts(model.ledger,m);$("#recurringList").innerHTML=groupedFlows(state.recurring.filter(relevant),"recurring",monthlyAmounts);
+ const debts=state.assets.filter(a=>autoDebt(a)&&(state.prefs.scope==="all"||valueAt(state,a.loan.source)?.owner===state.prefs.scope));let loanRows=debts.map(a=>{const amount=model.ledger.filter(e=>e.type==="loan"&&e.to===a.id&&e.date.slice(0,7)===m).reduce((n,e)=>n+e.amount,0);return '<div class="item entry-row"><div class="entry-label"><span class="item-name" title="'+esc(a.name)+'">'+esc(a.name)+'</span></div><span class="money '+(amount?moneyClass(-amount):"neutral row-status")+'">'+(amount?fmtSigned(-amount)+" 万円":"予定なし")+'</span><div class="actions"><button class="tiny-button" data-edit="asset" data-id="'+esc(a.id)+'" aria-label="'+esc(a.name)+'を編集">編集</button></div></div>'}).join("");$("#loanList").innerHTML=loanRows||empty("自動返済の負債はありません");
  const possible=state.recurring.filter(r=>relevant(r)&&(monthlyAmounts.get(r.id)||0)>0&&debts.some(d=>overlapsAutoLoan(state,d,r)));
  $("#loanOverlapNotice").hidden=!possible.length;
  $("#loanOverlapNotice").textContent=possible.length?"自動返済と重複する可能性： "+possible.slice(0,3).map(r=>r.name).join("・")+(possible.length>3?" ほか"+(possible.length-3)+"件":"")+"。定期収支の設定を確認してください。":"";
@@ -563,12 +574,12 @@ const optAssets=(sel,filter=()=>true)=>'<option value="">選択してくださ�
 function openEditor(kind,id="",defaults={}){$("#editorForm").noValidate=kind==="actual";$("#editorSave").disabled=false;$("#editorSave").textContent="保存する";if(kind==="setup"){
  editContext={kind,id:"",row:{},defaults};
  $("#editorTitle").textContent="基準日を設定";
- $("#editorFields").innerHTML='<div class="form-grid">'+field("シミュレーション開始日",'<input type="date" name="setupBase" value="'+localToday()+'" min="1900-01-01" max="'+localToday()+'" required>',true)+'</div><p class="note actual-rule">この日の終了時点の残高から予測を始めます。開始後は資産一覧の「設定」で開始残高を登録してください。</p><p class="note actual-rule">開始すると'+(defaults.withPreset?"サンプルデータ":"現在の登録データ")+'が置き換わります。</p>';
+ $("#editorFields").innerHTML='<div class="form-grid">'+field("シミュレーション開始日",'<input type="date" name="setupBase" value="'+localToday()+'" min="1900-01-01" max="'+localToday()+'" required>',true)+'</div><p class="note actual-rule">この日の終了時点の残高から予測を始めます。開始後は資産一覧の「編集」で開始残高を登録してください。</p><p class="note actual-rule">開始すると'+(defaults.withPreset?"サンプルデータ":"現在の登録データ")+'が置き換わります。</p>';
  $("#editorSave").textContent="開始する";$("#editorError").textContent="";$("#editor").showModal();return
- }if(kind==="group"){editContext={kind,id,row:{name:id}};$("#editorTitle").textContent=id?"キャッシュフローを編集":"キャッシュフローを追加";$("#editorFields").innerHTML='<div class="form-grid">'+field("名称",txt("name",id,"required maxlength=30 placeholder=例：事業"),true)+'</div>';$("#editorError").textContent="";$("#editor").showModal();return}let row=(kind==="asset"?state.assets:state[kind]).find(a=>a.id===id)||{};editContext={kind,id,row,defaults};if(kind==="actual"){editContext.assetId=row.assetId||defaults.assetId;const a=valueAt(state,editContext.assetId);if(!a||assetStart(state,a)>anchor){editContext=null;return}}$("#editorTitle").textContent=kind==="actual"?(valueAt(state,editContext.assetId).name+(id?"の残高調整を編集":"の残高を更新")):kind==="asset"&&id?"項目設定":({asset:"資産・負債",recurring:"定期収支",variable:"変動収支"})[kind]+(id?"を編集":"を登録");$("#editorError").textContent="";if(kind==="asset")renderAssetForm(row);else if(kind==="actual")renderActualForm(row,editContext.assetId);else renderFlowForm(kind,row);$("#editor").showModal()}
+ }if(kind==="group"){editContext={kind,id,row:{name:id}};$("#editorTitle").textContent=id?"キャッシュフローを編集":"キャッシュフローを追加";$("#editorFields").innerHTML='<div class="form-grid">'+field("名称",txt("name",id,"required maxlength=30 placeholder=例：事業"),true)+'</div>';$("#editorError").textContent="";$("#editor").showModal();return}let row=(kind==="asset"?state.assets:state[kind]).find(a=>a.id===id)||{};editContext={kind,id,row,defaults};if(kind==="actual"){editContext.assetId=row.assetId||defaults.assetId;const a=valueAt(state,editContext.assetId);if(!a||assetStart(state,a)>anchor){editContext=null;return}}$("#editorTitle").textContent=kind==="actual"?(valueAt(state,editContext.assetId).name+(id?"の残高調整を編集":"の残高を更新")):kind==="asset"&&id?"項目を編集":({asset:"資産・負債",recurring:"定期収支",variable:"変動収支"})[kind]+(id?"を編集":"を登録");$("#editorError").textContent="";if(kind==="asset")renderAssetForm(row);else if(kind==="actual")renderActualForm(row,editContext.assetId);else renderFlowForm(kind,row);$("#editor").showModal()}
 function renderAssetForm(a){
  let l=a.loan||{},type=a.type||"預貯金",opening=a.id?assetStart(state,a):anchor;
- $("#editorFields").innerHTML='<div class="form-grid">'+field("名称",txt("name",a.name,"required maxlength=60 placeholder=例：銀行口座"),true)+'<div class="form-pair">'+field("所属",select("owner",state.groups.map(o=>op(o,o,a.owner||state.prefs.scope)).join("")))+field("種類",select("type",TYPES.map(t=>op(t,t,type)).join("")))+'</div><div class="form-pair date-pair">'+field("開始日",'<input type="date" name="openingDate" value="'+esc(opening)+'" min="'+esc(state.base)+'" max="2200-12-31" required>')+field("開始残高（万円）",num("balance",a.balance!=null?a.balance/10000:"",type==="負債"?"0":"-10000000000"))+'</div>'+field("年間増減率（%）",num("rate",a.rate??0,"-99.9","100","0.01"),true)+'</div><p class="note asset-opening-note" id="openingNote"></p>'+
+ $("#editorFields").innerHTML='<div class="form-grid">'+field("名称",txt("name",a.name,"required maxlength=60 placeholder=例：銀行口座"),true)+'<div class="form-pair">'+field("グループ",select("owner",state.groups.map(o=>op(o,o,a.owner||state.prefs.scope)).join("")))+field("種類",select("type",TYPES.map(t=>op(t,t,type)).join("")))+'</div><div class="form-pair date-pair">'+field("開始日",'<input type="date" name="openingDate" value="'+esc(opening)+'" min="'+esc(state.base)+'" max="2200-12-31" required>')+field("開始残高（万円）",num("balance",a.balance!=null?a.balance/10000:"",type==="負債"?"0":"-10000000000"))+'</div>'+field("年間増減率（%）",num("rate",a.rate??0,"-99.9","100","0.01"),true)+'</div><p class="note asset-opening-note" id="openingNote"></p>'+
  '<div class="fieldgroup" id="loanFields" '+(type==="負債"?"":"hidden")+'><h3>返済設定</h3><label class="field">返済方法'+select("loanMode",Object.entries({manual:"手動（自動返済なし）",principal:"元金均等",annuity:"元利均等",fixed:"毎月定額"}).map(([k,v])=>op(k,v,l.mode||"manual")).join(""))+'</label><p class="note">手動返済では「資産移動」を登録し、利息を支出として別に入力します。</p><div id="autoLoan" class="form-grid">'+field("引落元資産",select("loanSource",optAssets(l.source,x=>x.type!=="負債"&&x.id!==a.id)),true)+'<div class="form-pair date-pair">'+field("初回返済日",date("loanFirst",l.first||plusMonths(opening,1)))+field("返済期間（月）",num("loanTerm",l.term??420,"1","600","1"))+field("毎月返済額（万円）",num("loanPayment",l.payment!=null?l.payment/10000:5,"0.0001","10000000000"))+'</div>'+field("年利（%）",num("loanRate",l.rate??0,"0","100","0.01"),true)+'</div><p class="loan-check note" id="loanAssetWarning" role="status" hidden></p><div id="rateChanges" class="form-section"><div class="row"><h3>将来の金利変更（任意）</h3><button type="button" class="button ghost" id="addRate">＋ 追加</button></div><div id="rateRows"></div></div></div>';
  const rows=$("#rateRows");for(const c of l.changes||[])addRateRow(c.date,c.rate);
  $("#addRate").onclick=()=>addRateRow(plusMonths($("#editorForm").elements.openingDate.value||opening,12),l.rate??0);
@@ -725,7 +736,7 @@ function applyEdit(row){let kind=editContext.kind;if(kind==="setup"){const prese
  state=next;closeEditor();update();
 }
 function remove(kind,id){
- if(kind==="group"){if(state.groups.length<=1){alert("キャッシュフローは最低1つ必要です。");return}if(state.assets.some(a=>a.owner===id)){alert("このキャッシュフローに資産・負債があります。所属を変更するか、項目を削除してから実行してください。");return}if(!confirm("「"+id+"」を削除しますか？"))return;state.groups=state.groups.filter(g=>g!==id);if(state.prefs.scope===id)state.prefs.scope=state.groups[0];update();return}
+ if(kind==="group"){if(state.groups.length<=1){alert("キャッシュフローは最低1つ必要です。");return}if(state.assets.some(a=>a.owner===id)){alert("このキャッシュフローに資産・負債があります。グループを変更するか、項目を削除してから実行してください。");return}if(!confirm("「"+id+"」を削除しますか？"))return;state.groups=state.groups.filter(g=>g!==id);if(state.prefs.scope===id)state.prefs.scope=state.groups[0];update();return}
  const key=kind==="asset"?"assets":kind,old=state[key].find(x=>x.id===id);if(!old)return;
  if(kind==="asset"){let n=state.recurring.concat(state.variable).filter(x=>x.from===id||x.to===id).length,m=state.actual.filter(x=>x.assetId===id).length,l=state.assets.filter(x=>x.loan?.source===id).length;
   if(!confirm("「"+old.name+"」を削除しますか？\n関連収支 "+n+"件、残高調整 "+m+"件も削除され、返済引落元にしている負債 "+l+"件は手動返済に変更されます。"))return;
