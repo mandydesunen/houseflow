@@ -185,20 +185,28 @@ input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit
 .chart-wrap:active{cursor:grabbing}
 .chart-wrap:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
 .chart-wrap #chart{display:block;width:100%;max-width:100%;height:auto;pointer-events:none;touch-action:pan-y}
-.chart-range{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;text-align:center;color:var(--text);margin:0}
-.chart-controls{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;margin-top:-6px}
-.chart-jumps,.chart-zoom{display:flex;align-items:center;gap:4px;min-width:0}
-.chart-jumps .textlink{white-space:nowrap;min-height:44px;padding:5px 7px;font-size:13px}
-.chart-jumps .textlink:disabled{color:var(--secondary)}
-.chart-zoom button{min-width:44px;min-height:44px;background:var(--bg);border-radius:10px;color:var(--accent);font-size:21px;font-weight:600;line-height:1}
-.chart-hint{font-size:11px;text-align:center;margin:-5px 0 0;line-height:1.5}
-@media(max-width:350px){.chart-jumps .textlink{padding:5px 3px;font-size:12px}.chart-zoom button{min-width:40px}}
+/* Compact preset selection; gestures remain independent of the chosen forecast horizon. */
+.chart-period-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.chart-period-picker{display:flex;align-items:center;gap:7px;flex:none;white-space:nowrap;color:var(--secondary);font-size:12px;font-weight:600}
+#chartPeriod{min-width:78px;max-width:110px;width:auto;min-height:44px;padding:7px 8px;border:1px solid var(--border);border-radius:10px;font-weight:650;font-size:16px;color:var(--text);background:var(--panel)}
+.chart-range{font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;text-align:right;color:var(--text);margin:0;white-space:nowrap;flex:1 0 auto}
+.chart-gestures{display:flex;align-items:center;justify-content:center;gap:14px;margin:-5px 0 0;color:var(--secondary);font-size:12px;line-height:1.5;flex-wrap:wrap;row-gap:2px}
+.chart-gestures span{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+.chart-gestures svg{width:21px;height:21px;flex:none;color:var(--secondary)}
+.chart-controls{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;margin-top:-3px;border-top:1px solid var(--border);padding-top:2px}
+.chart-jump-base{display:flex;align-items:center;gap:4px;min-width:0}
+.chart-controls .textlink{white-space:nowrap;min-height:44px;padding:5px 6px;font-size:13px;flex:none}
+.chart-controls .textlink:disabled{color:var(--secondary)}
+.chart-base-date{font-size:12px;color:var(--secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chart-past{font-size:11px;color:var(--secondary);margin:-8px 0 0;text-align:left}
+.chart-past[hidden]{display:none}
+@media(max-width:350px){.chart-period-row{column-gap:5px}.chart-range{font-size:11px}.chart-period-picker{gap:4px;font-size:11px}#chartPeriod{min-width:72px;padding:6px 5px}.chart-controls .textlink{padding:5px 3px;font-size:12px}.chart-gestures{gap:10px}.chart-base-date{font-size:11px}}
 </style>
 </head>
 <body>
 <header><div class="header-inner">
 <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M6 16l5-5 4 3 6-8M17 6h4v4"/></svg></div><div><h1>HouseFlow</h1><p class="sub"></p></div></div>
-<div class="header-right"><time id="appUpdated" class="app-updated" datetime="2026-12-26T17:58+09:00" title="アプリ更新日時：2026/12/26 17:58（日本時間）">アプリ更新：Ver.20261226</time><span id="saveState" class="save-state" role="status">端末内保存</span></div>
+<div class="header-right"><time id="appUpdated" class="app-updated" datetime="2026-12-26T18:23+09:00" title="アプリ更新日時：2026/12/26 18:23（日本時間）">アプリ更新：Ver.20261226</time><span id="saveState" class="save-state" role="status">端末内保存</span></div>
 </div></header>
 <nav aria-label="メインメニュー"><div class="nav-inner" id="nav"></div></nav>
 <main class="main">
@@ -209,10 +217,11 @@ input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit
 <div class="hero balance-hero" id="kpis" aria-live="polite"></div>
 <div class="card chart-card">
 <div class="row"><h3>残高の推移</h3><div class="seg" id="modes"><button data-mode="total" aria-pressed="true">合計</button><button data-mode="stack" aria-pressed="false">内訳</button></div></div>
-<p class="chart-range" id="chartRangeLabel"></p>
+<div class="chart-period-row"><label class="chart-period-picker" for="chartPeriod">表示期間<select id="chartPeriod" aria-label="表示期間（選ぶと今日から表示）"><option value="3">3か月</option><option value="6">6か月</option><option value="12">1年</option><option value="36">3年</option><option value="60">5年</option><option value="120">10年</option><option value="360">30年</option><option value="600">50年</option><option value="" disabled>自由表示</option></select></label><p class="chart-range" id="chartRangeLabel"></p></div>
 <div class="chart-wrap" id="chartWrap" tabindex="0" aria-label="グラフ：横スワイプで移動、ピンチで拡大・縮小。キーボードの左右キーとプラス・マイナスキーでも操作できます"><svg id="chart" role="img" aria-label="資産・負債残高の推移"></svg></div>
-<div class="chart-controls"><div class="chart-jumps"><button class="textlink" id="chartBase" type="button">基準日へ</button><button class="textlink" id="chartToday" type="button">今日へ</button></div><div class="chart-zoom"><button type="button" id="chartMinus" aria-label="縮小（広い期間を表示）">−</button><button type="button" id="chartPlus" aria-label="拡大（短い期間を表示）">＋</button></div></div>
-<p class="sub chart-hint" id="chartHint">横スワイプで移動・ピンチで拡大／縮小</p>
+<div class="chart-gestures"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>横スクロール</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="15" r="2.3"/><circle cx="15" cy="9" r="2.3"/><path d="M6 18l-3 3M3 17v4h4M18 6l3-3M17 3h4v4"/></svg>ピンチで拡大・縮小</span></div>
+<div class="chart-controls"><div class="chart-jump-base"><button class="textlink" id="chartBase" type="button">基準日へ</button><time class="chart-base-date" id="chartBaseDate"></time></div><button class="textlink" id="chartToday" type="button">今日へ</button></div>
+<p class="chart-past" id="chartPast" hidden>過去の推移は推計値を含みます。</p>
 <div class="chart-assets"><h3>表示項目（現在の残高）</h3><div class="asset-checks single" id="assetChecks"></div></div>
 </div>
 <div class="card"><div class="row"><h3>月間収支</h3><input type="month" id="summaryMonth" class="month-field" aria-label="対象月"></div><p class="sub" id="summaryInfo"></p><div class="list" id="monthSummary"></div></div>
@@ -434,7 +443,8 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const jpDate=s=>s.replace(/-/g,"/");
 const catOf=a=>a.type==="負債"?"負債":a.type;
 const scopeLabel=s=>s==="all"?"世帯全体":s;
-const CHART_MONTHS=600;
+const CHART_MONTHS=600,CHART_PERIODS=[3,6,12,36,60,120,360,600];
+const rangeLabel=n=>n<12?n+"か月":n/12+"年";
 const typeLabel=t=>({income:"収入",expense:"支出",transfer:"資産移動"})[t]||t;
 const loanLabel=t=>({manual:"手動返済",principal:"元金均等",annuity:"元利均等",fixed:"毎月定額"})[t];
 const amt=n=>fmt(n)+" 万円";
@@ -492,10 +502,14 @@ function kpi(title,n,sub="",sign=n){return '<div class="card"><div class="kpi-na
 function renderGroupPickers(){const html=state.groups.map(g=>'<button data-scope="'+esc(g)+'" aria-pressed="'+(g===state.prefs.scope)+'">'+esc(g)+'</button>').join("");for(const id of ["scopes","assetScopes","recurringScopes","variableScopes"])$("#"+id).innerHTML=html+(id==="scopes"?'<button class="round-add" data-add="group" aria-label="キャッシュフローを追加">＋</button>':"")}
 function assetTypeScope(){return scopeAssets(state,state.prefs.scope)}
 function visibleAssets(){return assetTypeScope().filter(a=>!state.prefs.hidden.includes(a.id))}
-function renderDashboard(){
- const p=state.prefs,bs=model.snapshots[anchor]||{},end=model.snapshots[dates.at(-1)]||{},aa=assetTypeScope(),sa=visibleAssets(),current=sumAssets(sa,bs),future=sumAssets(sa,end);
+function renderBalanceKpis(){
+ const p=state.prefs,bs=model.snapshots[anchor]||{},end=model.snapshots[dates[p.range]]||{},sa=visibleAssets(),current=sumAssets(sa,bs),future=sumAssets(sa,end);
  $("#dashDate").textContent=jpDate(anchor)+" 現在";
- $("#kpis").innerHTML='<div class="balance-pair"><div><div class="hero-label">現在の残高</div><div class="balance-amount '+moneyClass(current)+'">'+fmt(current)+'<small>万円</small></div></div><div><div class="hero-label">50年後の残高</div><div class="balance-amount '+moneyClass(future)+'">'+fmt(future)+'<small>万円</small></div></div></div>';
+ $("#kpis").innerHTML='<div class="balance-pair"><div><div class="hero-label">現在の残高</div><div class="balance-amount '+moneyClass(current)+'">'+fmt(current)+'<small>万円</small></div></div><div><div class="hero-label">'+rangeLabel(p.range)+'後の残高</div><div class="balance-amount '+moneyClass(future)+'">'+fmt(future)+'<small>万円</small></div></div></div>';
+}
+function renderDashboard(){
+ const p=state.prefs,bs=model.snapshots[anchor]||{},aa=assetTypeScope();
+ renderBalanceKpis();
  $$("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===p.mode)));
  $("#assetChecks").innerHTML=aa.map(a=>'<label><input type="checkbox" data-asset-toggle="'+esc(a.id)+'" '+(!p.hidden.includes(a.id)?"checked":"")+'><span class="dot" style="background:'+color(a)+'"></span><span class="check-name">'+esc(a.name)+'</span><span class="check-amount '+moneyClass(bs[a.id]||0)+'" data-asset-amount="'+esc(a.id)+'">'+fmt(bs[a.id]||0)+' 万円</span></label>').join("")||empty("資産・負債を追加してください");
  $("#summaryMonth").value=p.summaryMonth;
@@ -542,7 +556,7 @@ function chartWindowSamples(start,end,series){
 function chartLimits(){
  const first=day(state.base),today=day(anchor),last=day(dates.at(-1));
  const baseSpan=day(plusMonths(state.base,CHART_MONTHS))-first;
- return {first,today,last,minSpan:90*DAY,maxSpan:Math.min(last-first,Math.max(baseSpan,last-today)),baseSpan}
+ return {first,today,last,minSpan:28*DAY,maxSpan:Math.min(last-first,Math.max(baseSpan,last-today)),baseSpan}
 }
 const chartClamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
 function clampChartView(start,span,limits){
@@ -556,7 +570,7 @@ function zoomChartView(view,span,from,to,limits){
 function initChartView(){
  const key=state.base+"|"+anchor,limits=chartLimits();
  if(chartResetRequested||chartLayoutKey!==key||!chartView){
-  chartView=clampChartView(limits.first,limits.baseSpan,limits);chartLayoutKey=key;chartResetRequested=false;
+  chartView=clampChartView(limits.today,day(dates[state.prefs.range])-limits.today,limits);chartLayoutKey=key;chartResetRequested=false;
  }else chartView=clampChartView(chartView.start,chartView.span,limits);
  return chartView
 }
@@ -587,8 +601,10 @@ function drawChart(){
  $("#chartRangeLabel").textContent=from+" 〜 "+to;
  $("#chartBase").disabled=view.start<=limits.first+.5*DAY;
  $("#chartToday").disabled=Math.abs(view.start-limits.today)<.5*DAY;
- $("#chartMinus").disabled=v.span>=limits.maxSpan-.5*DAY;$("#chartPlus").disabled=v.span<=limits.minSpan+.5*DAY;
- $("#chartHint").textContent="横スワイプで移動・ピンチで拡大／縮小"+(past?"（過去は推計を含む）":"");
+ const presetSpan=day(dates[state.prefs.range])-limits.today;
+ $("#chartPeriod").value=Math.abs(v.span-presetSpan)<.5*DAY?String(state.prefs.range):"";
+ $("#chartBaseDate").textContent=jpDate(state.base);$("#chartBaseDate").setAttribute("datetime",state.base);
+ $("#chartPast").hidden=!past;
  svg.setAttribute("aria-label",from+"〜"+to+" の資産・負債残高の推移");
  const points=chartWindowSamples(view.start,view.end,series),times=points.map(p=>p.time),paths=Object.create(null),totals=[];
  let low=0,high=0,stack=state.prefs.mode==="stack";series.forEach(a=>paths[a.id]={a:[],b:[]});
@@ -964,7 +980,11 @@ chartEl.addEventListener("keydown",e=>{
  else if(e.key==="+"||e.key==="="){e.preventDefault();chartZoom(.5)}else if(e.key==="-"||e.key==="−"){e.preventDefault();chartZoom(2)}else if(e.key==="Home"){e.preventDefault();chartJump(false)}else if(e.key==="End"){e.preventDefault();chartJump(true)}
 });
 $("#chartBase").onclick=()=>chartJump(false);$("#chartToday").onclick=()=>chartJump(true);
-$("#chartMinus").onclick=()=>chartZoom(2);$("#chartPlus").onclick=()=>chartZoom(.5);
+$("#chartPeriod").onchange=e=>{
+ const months=Number(e.target.value);if(!CHART_PERIODS.includes(months)||!model)return;
+ state.prefs.range=months;save();renderBalanceKpis();
+ const limits=chartLimits();setChartView(clampChartView(limits.today,day(dates[months])-limits.today,limits));
+};
 save();render();
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshAfterDateChange()});
 window.addEventListener("focus",refreshAfterDateChange);
