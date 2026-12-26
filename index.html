@@ -173,24 +173,39 @@ input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit
 .hero .negative{color:var(--danger)}
 .hero .neutral{color:var(--secondary)}
 #recurringHero .month-field{background:var(--panel);color:var(--text);border-color:var(--border);min-width:0}
+/* The group add control stays next to the last group; total always uses a reserved monochrome color. */
+:root{--chart-total:#111111}
+@media(prefers-color-scheme:dark){:root{--chart-total:#f5f5f5}}
+#scopes{align-items:center}
+#scopes .round-add{width:44px;height:44px;min-height:44px;padding:0;font-size:25px;line-height:1;border:1px solid var(--border);color:var(--accent);border-radius:11px;flex:0 0 auto}
+.header-right{flex-shrink:1}
+@media(max-width:350px){.app-updated{font-size:10px}}
+/* A native horizontal scroll track with a viewport-sized chart and fixed axis labels. */
+.chart-wrap{touch-action:auto;min-width:0;max-width:100%}
+.chart-scroll{width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;touch-action:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.chart-track{min-width:100%;position:relative}
+.chart-track #chart{display:block;position:sticky;left:0;max-width:none;flex:none;pointer-events:none}
+.chart-history-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;margin-top:-6px}
+.chart-history-nav .textlink{white-space:nowrap;min-height:36px;padding:5px 4px;font-size:13px}
 </style>
 </head>
 <body>
 <header><div class="header-inner">
 <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M6 16l5-5 4 3 6-8M17 6h4v4"/></svg></div><div><h1>HouseFlow</h1><p class="sub"></p></div></div>
-<div class="header-right"><time id="appUpdated" class="app-updated" datetime="2026-12-26T15:07+09:00" title="アプリ更新日時（日本時間）">更新 2026/12/26 15:07</time><span id="saveState" class="save-state" role="status">端末内保存</span></div>
+<div class="header-right"><time id="appUpdated" class="app-updated" datetime="2026-12-26T15:34+09:00" title="アプリ更新日時：2026/12/26 15:34（日本時間）">アプリ更新：Ver.20261226</time><span id="saveState" class="save-state" role="status">端末内保存</span></div>
 </div></header>
 <nav aria-label="メインメニュー"><div class="nav-inner" id="nav"></div></nav>
 <main class="main">
 <div class="banner" id="sampleBanner"><div><strong>サンプルデータ</strong>で操作を試せます。</div><button id="newData">自分のデータで始める</button></div>
 <section class="page" id="page-dashboard" aria-label="予測">
-<div class="page-heading"><div><h2>キャッシュフロー</h2><p class="sub" id="dashDate"></p></div><button class="round-add" data-add="group" aria-label="キャッシュフローを追加">＋</button></div>
+<div class="page-heading"><div><h2>キャッシュフロー</h2><p class="sub" id="dashDate"></p></div></div>
 <div class="group-row"><div class="group-picker" id="scopes"></div></div>
 <div class="hero balance-hero" id="kpis" aria-live="polite"></div>
 <div class="card chart-card">
 <div class="row"><h3>残高の推移</h3><div class="seg" id="modes"><button data-mode="total" aria-pressed="true">合計</button><button data-mode="stack" aria-pressed="false">内訳</button></div></div>
 <div class="period-control"><label for="periodSlider" class="sub">予測期間</label><input type="range" id="periodSlider" min="0" max="7" step="1" value="2" aria-label="予測期間" style="--progress:28.57%"><div class="period-labels" id="periodLabels" aria-hidden="true"></div></div>
-<div class="chart-wrap" id="chartWrap"><svg id="chart" role="img" aria-label="資産・負債残高の予測推移"></svg></div>
+<div class="chart-wrap" id="chartWrap"><div class="chart-scroll" id="chartScroll" tabindex="0" aria-label="残高の推移：横スクロールで基準日まで表示"><div class="chart-track" id="chartTrack"><svg id="chart" role="img" aria-label="資産・負債残高の推移"></svg></div></div></div>
+<div class="chart-history-nav" id="chartHistory" hidden><span id="chartHistoryText" class="sub">横スクロールで基準日まで</span><button class="textlink" id="chartToday" type="button" hidden>今日へ</button></div>
 <div class="chart-assets"><h3>表示項目（現在の残高）</h3><div class="asset-checks single" id="assetChecks"></div></div>
 </div>
 <div class="card"><div class="row"><h3>月間収支</h3><input type="month" id="summaryMonth" class="month-field" aria-label="対象月"></div><p class="sub" id="summaryInfo"></p><div class="list" id="monthSummary"></div></div>
@@ -432,12 +447,30 @@ const signFor=t=>t==="income"?"+":t==="expense"?"−":"↔ ";
 const nameOf=id=>{const a=valueAt(state,id);return a?(state.assets.some(x=>x.id!==a.id&&x.name===a.name)?a.owner+" / "+a.name:a.name):"未設定"};
 let state,storageOK=true,loadError="";
 try{let raw=localStorage.getItem(DB_KEY);state=raw?validate(JSON.parse(raw)):demoState()}catch(e){state=demoState();storageOK=false;loadError="保存データを読み込めませんでした。復元をお試しください。"}
-let page="dashboard",model=null,dates=[],anchor="",selected=12,editContext=null,forceWrite=false;
+let page="dashboard",model=null,dates=[],chartDates=[],chartTimes=[],anchor="",selected=12,editContext=null,forceWrite=false;
+let chartLayoutKey="",chartLayoutWidth=0,chartResetRequested=true,chartFrame=0,chartScrollRatio=1;
 const navIcons={dashboard:'<path d="M3 3v18h18M6 16l5-5 4 3 6-8"/>',assets:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 10h6v4h-6a2 2 0 010-4z"/>',recurring:'<path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4-4m-4 4 4 4"/>',variable:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h2m4 0h2"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/>'};
 const pages={dashboard:"予測",assets:"資産",recurring:"定期収支",variable:"変動収支",settings:"設定"};
 $("#nav").innerHTML=Object.entries(pages).map(([k,v])=>'<button class="navbutton" data-go="'+k+'" aria-current="'+(k===page?"page":"false")+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+navIcons[k]+'</svg>'+v+'</button>').join("");
 function save(){try{if(!storageOK&&!forceWrite){$("#saveState").textContent="未保存";$("#saveState").className="save-state error";return}localStorage.setItem(DB_KEY,JSON.stringify(state));storageOK=true;$("#saveState").textContent="端末内保存済み";$("#saveState").className="save-state"}catch(e){storageOK=false;$("#saveState").textContent="未保存（保存不可）";$("#saveState").className="save-state error"}}
-function refreshModel(){anchor=state.base>localToday()?state.base:localToday();if(state.prefs.summaryAuto!==false)state.prefs.summaryMonth=anchor.slice(0,7);dates=Array.from({length:state.prefs.range+1},(_,i)=>plusMonths(anchor,i));let sMonth=state.prefs.summaryMonth+"-01",end=dates.at(-1);if(dateOK(sMonth)&&monthEnd(sMonth)>end)end=monthEnd(sMonth);model=runModel(state,end,[...dates,anchor]);selected=Math.min(state.prefs.range,Math.max(0,selected))}
+function historicalChartDates(base,today,future,actualDates=[],openingDates=[]){
+ const all=new Set([base,...future]);
+ for(let i=1;;i++){const d=plusMonths(today,-i);if(d<=base)break;all.add(d)}
+ // Preserve the observed checkpoints on a practical-sized timeline. Monthly samples
+ // still represent long histories even if there are very many individual observations.
+ const extras=[...new Set([...actualDates,...openingDates].filter(d=>dateOK(d)&&d>=base&&d<=today))].sort();
+ if(extras.length<=1200)extras.forEach(d=>all.add(d));
+ return [...all].sort()
+}
+function refreshModel(){
+ anchor=state.base>localToday()?state.base:localToday();
+ if(state.prefs.summaryAuto!==false)state.prefs.summaryMonth=anchor.slice(0,7);
+ dates=Array.from({length:state.prefs.range+1},(_,i)=>plusMonths(anchor,i));
+ chartDates=historicalChartDates(state.base,anchor,dates,state.actual.map(r=>r.date),state.assets.map(a=>assetStart(state,a)));
+ chartTimes=chartDates.map(day);
+ let sMonth=state.prefs.summaryMonth+"-01",end=dates.at(-1);if(dateOK(sMonth)&&monthEnd(sMonth)>end)end=monthEnd(sMonth);
+ model=runModel(state,end,chartDates);selected=Math.min(state.prefs.range,Math.max(0,selected))
+}
 function selectSummaryMonth(month){
  if(!validMonth(month))return;
  state.prefs.summaryMonth=month;state.prefs.summaryAuto=month===(state.base>localToday()?state.base:localToday()).slice(0,7);update();
@@ -446,11 +479,11 @@ function refreshAfterDateChange(){
  const now=state.base>localToday()?state.base:localToday();
  if(now!==anchor&&!$("#editor").open&&!$("#restoreDialog").open){render();save()}
 }
-function changePage(p){if(!pages[p])return;page=p;$$(".page").forEach(el=>el.hidden=el.id!=="page-"+p);$$(".navbutton").forEach(b=>b.setAttribute("aria-current",b.dataset.go===p?"page":"false"));render();window.scrollTo({top:0,behavior:"auto"})}
+function changePage(p){if(!pages[p])return;if(p==="dashboard")chartResetRequested=true;page=p;$$(".page").forEach(el=>el.hidden=el.id!=="page-"+p);$$(".navbutton").forEach(b=>b.setAttribute("aria-current",b.dataset.go===p?"page":"false"));render();window.scrollTo({top:0,behavior:"auto"})}
 function render(){refreshModel();renderGroupPickers();$("#sampleBanner").hidden=!state.sample;if(page==="dashboard")renderDashboard();if(page==="assets")renderAssets();if(page==="recurring")renderRecurring();if(page==="variable")renderVariable();if(page==="settings")renderSettings()}
 function update(){save();render()}
 function kpi(title,n,sub="",sign=n){return '<div class="card"><div class="kpi-name">'+esc(title)+'</div><div class="kpi-value">'+moneyValue(n,sign)+'</div>'+(sub?'<p class="sub">'+esc(sub)+'</p>':'')+'</div>'}
-function renderGroupPickers(){const html=state.groups.map(g=>'<button data-scope="'+esc(g)+'" aria-pressed="'+(g===state.prefs.scope)+'">'+esc(g)+'</button>').join("");for(const id of ["scopes","assetScopes","recurringScopes","variableScopes"])$("#"+id).innerHTML=html}
+function renderGroupPickers(){const html=state.groups.map(g=>'<button data-scope="'+esc(g)+'" aria-pressed="'+(g===state.prefs.scope)+'">'+esc(g)+'</button>').join("");for(const id of ["scopes","assetScopes","recurringScopes","variableScopes"])$("#"+id).innerHTML=html+(id==="scopes"?'<button class="round-add" data-add="group" aria-label="キャッシュフローを追加">＋</button>':"")}
 function assetTypeScope(){return scopeAssets(state,state.prefs.scope)}
 function visibleAssets(){return assetTypeScope().filter(a=>!state.prefs.hidden.includes(a.id))}
 function renderDashboard(){
@@ -481,29 +514,76 @@ function renderSummary(){const month=state.prefs.summaryMonth,tot=flowTotals(mod
  if(tot.loanInterest>0)h+='<p class="note">自動返済の利息 <span class="negative">'+amt(tot.loanInterest)+'</span> は基礎支出に含まれます。</p>';
  h+='<p class="note">その他資産移動は預貯金の増減分のみ。残高調整・開始残高は収入・支出とは別に計上します。</p>';
  const outflow=tot.expense+tot.loanInterest+tot.loanPrincipal,adjustedCash=tot.netCash+tot.cashAdjustment+tot.cashOpening,hasAdjustment=Math.abs(tot.cashAdjustment)>=0.5,hasOpening=Math.abs(tot.cashOpening)>=0.5;
- $("#monthSummary").innerHTML='<div class="summary-quick">'+rowLine("収入",tot.income)+rowLine("支出（元金を含む）",-outflow)+(hasAdjustment?rowLine("現金の残高調整",tot.cashAdjustment):"")+(hasOpening?rowLine("現金の開始残高",tot.cashOpening):"")+rowLine("現金の増減",adjustedCash)+'</div><details class="summary-details"><summary>定期・変動の内訳</summary>'+h+'</details>';
+ $("#monthSummary").innerHTML='<div class="summary-quick">'+rowLine("収入",tot.income)+rowLine("支出（ローン返済含む）",-outflow)+(hasAdjustment?rowLine("現金の残高調整",tot.cashAdjustment):"")+(hasOpening?rowLine("現金の開始残高",tot.cashOpening):"")+rowLine("現金の増減",adjustedCash)+'</div><details class="summary-details"><summary>定期・変動の内訳</summary>'+h+'</details>';
 }
 function relevant(r){if(state.prefs.scope==="all")return true;return valueAt(state,r.from)?.owner===state.prefs.scope||valueAt(state,r.to)?.owner===state.prefs.scope}
+function chartLowerBound(times,t){
+ let lo=0,hi=times.length;while(lo<hi){const mid=(lo+hi)>>>1;if(times[mid]<t)lo=mid+1;else hi=mid}return lo
+}
+function chartSampleAt(t,series){
+ const i=chartLowerBound(chartTimes,t),at=j=>model.snapshots[chartDates[j]]||{};
+ if(i===0)return {time:t,bal:at(0)};
+ if(i>=chartTimes.length)return {time:t,bal:at(chartTimes.length-1)};
+ if(chartTimes[i]===t)return {time:t,bal:at(i)};
+ const a=at(i-1),b=at(i),k=(t-chartTimes[i-1])/(chartTimes[i]-chartTimes[i-1]);
+ return {time:t,bal:Object.fromEntries(series.map(x=>[x.id,(a[x.id]||0)+((b[x.id]||0)-(a[x.id]||0))*k]))}
+}
+function chartWindowSamples(start,end,series){
+ const samples=[chartSampleAt(start,series)];
+ for(let i=chartLowerBound(chartTimes,start);i<chartTimes.length&&chartTimes[i]<end;i++){
+  if(chartTimes[i]>start)samples.push({time:chartTimes[i],bal:model.snapshots[chartDates[i]]||{}})
+ }
+ samples.push(chartSampleAt(end,series));return samples
+}
+function chartWindowBounds(base,today,last,fraction){
+ const span=day(last)-day(today),first=day(base),current=day(today),f=Math.min(1,Math.max(0,fraction));
+ const start=f===1?current:f===0?first:first+(current-first)*f;
+ return {start,end:start+span}
+}
 function drawChart(){
- const svg=$("#chart"),el=$("#chartWrap");if(page!=="dashboard"||el.clientWidth<100||!model)return;
- const w=el.clientWidth,h=w<500?235:300,pad={left:w<420?60:78,right:12,top:17,bottom:34},pw=w-pad.left-pad.right,ph=h-pad.top-pad.bottom,series=visibleAssets();el.style.height=h+"px";svg.setAttribute("viewBox","0 0 "+w+" "+h);
- let paths=Object.create(null),totals=[],low=0,high=0,stack=state.prefs.mode==="stack";series.forEach(a=>paths[a.id]={a:[],b:[]});
- for(const d of dates){let b=model.snapshots[d]||{},pos=0,neg=0,total=0;for(const a of series){let val=b[a.id]||0,base=stack?(val>=0?pos:neg):0,next=base+val;paths[a.id].a.push(base);paths[a.id].b.push(next);if(stack){if(val>=0)pos=next;else neg=next}if(stack){low=Math.min(low,base,next);high=Math.max(high,base,next)}total+=val}totals.push(total);low=Math.min(low,total);high=Math.max(high,total)}
+ const svg=$("#chart"),el=$("#chartWrap"),scroller=$("#chartScroll"),track=$("#chartTrack");
+ if(page!=="dashboard"||el.clientWidth<100||!model||dates.length<2)return;
+ const w=el.clientWidth,h=w<500?235:300,pad={left:w<420?60:78,right:12,top:17,bottom:34},pw=w-pad.left-pad.right,ph=h-pad.top-pad.bottom,series=visibleAssets();
+ const history=day(anchor)-day(state.base),span=day(dates.at(-1))-day(anchor),key=state.base+"|"+anchor+"|"+state.prefs.range;
+ const oldRatio=chartScrollRatio;
+ // The scroll track grows with history, but the SVG itself never exceeds the viewport.
+ const travel=history>0?Math.max(36,Math.ceil(pw*history/span)):0;
+ if(chartLayoutWidth!==w||chartLayoutKey!==key||chartResetRequested){
+  track.style.width=(w+travel)+"px";track.style.height=h+"px";svg.style.width=w+"px";svg.style.height=h+"px";
+  svg.setAttribute("viewBox","0 0 "+w+" "+h);
+  const max=Math.max(0,scroller.scrollWidth-scroller.clientWidth);
+  scroller.scrollLeft=(chartResetRequested||chartLayoutKey!==key)?max:oldRatio*max;
+  chartLayoutKey=key;chartLayoutWidth=w;chartResetRequested=false;
+ }
+ const max=Math.max(0,scroller.scrollWidth-scroller.clientWidth);
+ const ratio=max>0?Math.abs(max-scroller.scrollLeft)<.75?1:Math.max(0,Math.min(1,scroller.scrollLeft/max)):1;
+ chartScrollRatio=ratio;
+ const view=chartWindowBounds(state.base,anchor,dates.at(-1),ratio),past=history>0&&ratio<1;
+ $("#chartHistory").hidden=history<=0;$("#chartToday").hidden=!past;
+ $("#chartHistoryText").textContent=past?"過去の推移には推計値を含みます":"横スクロールで基準日まで";
+ svg.setAttribute("aria-label",jpDate(iso(Math.floor(view.start/DAY)*DAY))+"〜"+jpDate(iso(Math.floor(view.end/DAY)*DAY))+" の資産・負債残高の推移");
+ const points=chartWindowSamples(view.start,view.end,series),times=points.map(p=>p.time),paths=Object.create(null),totals=[];
+ let low=0,high=0,stack=state.prefs.mode==="stack";series.forEach(a=>paths[a.id]={a:[],b:[]});
+ for(const point of points){let b=point.bal,pos=0,neg=0,total=0;
+  for(const a of series){let val=b[a.id]||0,base=stack?(val>=0?pos:neg):0,next=base+val;paths[a.id].a.push(base);paths[a.id].b.push(next);if(stack){if(val>=0)pos=next;else neg=next;low=Math.min(low,base,next);high=Math.max(high,base,next)}total+=val}
+  totals.push(total);low=Math.min(low,total);high=Math.max(high,total)
+ }
  if(low===high)high=low+10000;
- let stepRaw=(high-low)/4,power=Math.pow(10,Math.floor(Math.log10(stepRaw))),ratio=stepRaw/power,step=(ratio<=1?1:ratio<=2?2:ratio<=2.5?2.5:ratio<=5?5:10)*power;
+ let stepRaw=(high-low)/4,power=Math.pow(10,Math.floor(Math.log10(stepRaw))),r=stepRaw/power,step=(r<=1?1:r<=2?2:r<=2.5?2.5:r<=5?5:10)*power;
  low=Math.floor(low/step)*step;high=Math.ceil(high/step)*step;if(high===low)high+=step;
- const x=i=>pad.left+i/(dates.length-1)*pw,y=v=>pad.top+(high-v)/(high-low)*ph,n=v=>Number(v.toFixed(2)),line=arr=>arr.map((v,i)=>(i===0?"M":"L")+n(x(i))+","+n(y(v))).join(" ");
+ const xt=t=>pad.left+(t-view.start)/(view.end-view.start)*pw,x=i=>xt(times[i]),y=v=>pad.top+(high-v)/(high-low)*ph,n=v=>Number(v.toFixed(2)),line=arr=>arr.map((v,i)=>(i===0?"M":"L")+n(x(i))+","+n(y(v))).join(" ");
  const axisNum=v=>{let q=v/10000;return Math.abs(q)>=1e8?(q/1e8).toLocaleString("ja-JP",{maximumFractionDigits:1})+"兆":Math.abs(q)>=100000?(q/10000).toLocaleString("ja-JP",{maximumFractionDigits:1})+"億":q.toLocaleString("ja-JP",{maximumFractionDigits:1})};
  let out='<text class="chart-label" x="'+pad.left+'" y="11">万円</text>';
  for(let i=0;i<10;i++){let v=low+i*step;if(v>high+step*.001)break;out+='<line x1="'+pad.left+'" x2="'+(w-pad.right)+'" y1="'+n(y(v))+'" y2="'+n(y(v))+'" stroke="var(--border)" stroke-width="'+(Math.abs(v)<1e-5?1.6:1)+'"/><text class="chart-label" text-anchor="end" x="'+(pad.left-7)+'" y="'+n(y(v)+4)+'">'+esc(axisNum(v))+'</text>'}
- let tickCount=w<450?3:5,ticks=Array.from(new Set(Array.from({length:tickCount},(_,i)=>Math.round((dates.length-1)*i/(tickCount-1)))));
- ticks.forEach((i,j)=>{let label=dates[i].slice(0,7).replace("-","/");out+='<text class="chart-label" x="'+n(x(i))+'" y="'+(h-10)+'" text-anchor="'+(j===0?"start":j===ticks.length-1?"end":"middle")+'">'+label+'</text>'});
- if(stack)for(const a of series){const p=paths[a.id],co=color(a);
-  if(stack){let area=line(p.b)+p.a.map((v,i)=>"L"+n(x(i))+","+n(y(v))).reverse().join(" ")+"Z";out+='<path d="'+area+'" fill="'+co+'" fill-opacity=".23"/>'}
-  out+='<path d="'+line(p.b)+'" fill="none" stroke="'+co+'" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
+ const tickCount=w<450?3:5;
+ for(let i=0;i<tickCount;i++){const t=view.start+(view.end-view.start)*i/(tickCount-1),label=iso(Math.floor(t/DAY)*DAY).slice(0,7).replace("-","/");out+='<text class="chart-label" x="'+n(xt(t))+'" y="'+(h-10)+'" text-anchor="'+(i===0?"start":i===tickCount-1?"end":"middle")+'">'+label+'</text>'}
+ // A subdued line distinguishes the boundary between history and the future.
+ if(past&&day(anchor)>view.start&&day(anchor)<view.end){const tx=n(xt(day(anchor)));out+='<line x1="'+tx+'" x2="'+tx+'" y1="'+pad.top+'" y2="'+(h-pad.bottom)+'" stroke="var(--secondary)" stroke-dasharray="3 4" stroke-width="1"/><text class="chart-label" x="'+(tx+4)+'" y="'+(pad.top+12)+'" text-anchor="'+(tx>w-45?"end":"start")+'">今日</text>'}
+ if(stack)for(const a of series){const p=paths[a.id],co=color(a),area=line(p.b)+p.a.map((v,i)=>"L"+n(x(i))+","+n(y(v))).reverse().join(" ")+"Z";
+  out+='<path d="'+area+'" fill="'+co+'" fill-opacity=".23"/><path d="'+line(p.b)+'" fill="none" stroke="'+co+'" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
  }
- if(series.length&&!stack){const area=line(totals)+" L"+n(x(dates.length-1))+","+n(y(0))+" L"+n(x(0))+","+n(y(0))+" Z";out+='<path d="'+area+'" fill="var(--accent)" fill-opacity=".09"/><path d="'+line(totals)+'" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'}
- if(stack&&series.length>1)out+='<path d="'+line(totals)+'" fill="none" stroke="var(--text)" stroke-width="2.2" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/>';
+ if(series.length&&!stack){const area=line(totals)+" L"+n(x(points.length-1))+","+n(y(0))+" L"+n(x(0))+","+n(y(0))+" Z";out+='<path d="'+area+'" fill="var(--chart-total)" fill-opacity=".06"/><path d="'+line(totals)+'" fill="none" stroke="var(--chart-total)" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'}
+ if(stack&&series.length>1)out+='<path d="'+line(totals)+'" fill="none" stroke="var(--chart-total)" stroke-width="2.2" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/>';
  if(!series.length)out+='<text class="chart-label" x="'+(pad.left+pw/2)+'" y="'+(pad.top+ph/2)+'" text-anchor="middle">表示する資産・負債を選択</text>';
  svg.innerHTML=out;
 }
@@ -540,7 +620,7 @@ function groupedFlows(rows,kind,monthlyAmounts=null){
 }
 function renderRecurring(){
  const m=state.prefs.summaryMonth,tot=flowTotals(model.ledger,state.assets,m,state.prefs.scope),expense=tot.regularExpense+tot.regularPrincipal;
- $("#recurringHero").innerHTML='<div class="row"><div><div class="hero-title">月間定期収支</div><div class="hero-sub">'+m.replace("-","年")+"月"+(m===state.base.slice(0,7)?"（基準日以降）":"")+'</div></div><input type="month" id="recurringMonth" class="month-field" aria-label="対象月" value="'+esc(m)+'" ></div><div class="hero-grid"><div><div class="hero-label">定期収入</div><div class="hero-number '+moneyClass(tot.regularIncome)+'">'+fmt(tot.regularIncome)+'<small>万円</small></div></div><div><div class="hero-label">定期支出（元金含む）</div><div class="hero-number '+moneyClass(-expense)+'">'+fmt(expense)+'<small>万円</small></div></div></div><div class="row"><span class="hero-label">現金の増減（資産移動含む）</span><span class="hero-value '+moneyClass(tot.regularCash)+'">'+fmtSigned(tot.regularCash)+'<small>万円</small></span></div>';
+ $("#recurringHero").innerHTML='<div class="row"><div><div class="hero-title">月間定期収支</div><div class="hero-sub">'+m.replace("-","年")+"月"+(m===state.base.slice(0,7)?"（基準日以降）":"")+'</div></div><input type="month" id="recurringMonth" class="month-field" aria-label="対象月" value="'+esc(m)+'" ></div><div class="hero-grid"><div><div class="hero-label">定期収入</div><div class="hero-number '+moneyClass(tot.regularIncome)+'">'+fmt(tot.regularIncome)+'<small>万円</small></div></div><div><div class="hero-label">定期支出（ローン返済含む）</div><div class="hero-number '+moneyClass(-expense)+'">'+fmt(expense)+'<small>万円</small></div></div></div><div class="row"><span class="hero-label">現金の増減（資産移動含む）</span><span class="hero-value '+moneyClass(tot.regularCash)+'">'+fmtSigned(tot.regularCash)+'<small>万円</small></span></div>';
  $("#recurringMonth").onchange=e=>selectSummaryMonth(e.target.value);
  const monthlyAmounts=recurringMonthAmounts(model.ledger,m);$("#recurringList").innerHTML=groupedFlows(state.recurring.filter(relevant),"recurring",monthlyAmounts);
  const debts=state.assets.filter(a=>autoDebt(a)&&(state.prefs.scope==="all"||valueAt(state,a.loan.source)?.owner===state.prefs.scope));let loanRows=debts.map(a=>{const amount=model.ledger.filter(e=>e.type==="loan"&&e.to===a.id&&e.date.slice(0,7)===m).reduce((n,e)=>n+e.amount,0);return '<div class="item entry-row"><div class="entry-label"><span class="item-name" title="'+esc(a.name)+'">'+esc(a.name)+'</span></div><span class="money '+(amount?moneyClass(-amount):"neutral row-status")+'">'+(amount?fmtSigned(-amount)+" 万円":"予定なし")+'</span><div class="actions"><button class="tiny-button" data-edit="asset" data-id="'+esc(a.id)+'" aria-label="'+esc(a.name)+'を編集">編集</button></div></div>'}).join("");$("#loanList").innerHTML=loanRows||empty("自動返済の負債はありません");
@@ -746,7 +826,7 @@ function remove(kind,id){
 }
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.go){changePage(b.dataset.go);return}
- if(b.dataset.scope){state.prefs.scope=b.dataset.scope;selected=state.prefs.range;update();return}
+ if(b.dataset.scope){state.prefs.scope=b.dataset.scope;selected=state.prefs.range;chartResetRequested=true;update();return}
  if(b.dataset.mode){state.prefs.mode=b.dataset.mode;update();return}
  if(b.dataset.add){openEditor(b.dataset.add);return}
  if(b.dataset.edit){openEditor(b.dataset.edit,b.dataset.id);return}
@@ -783,7 +863,7 @@ function replaceData(next){
   if(wroteRecovery){try{if(oldRecovery===null)localStorage.removeItem(RECOVERY_KEY);else localStorage.setItem(RECOVERY_KEY,oldRecovery)}catch{}}
   throw Error("端末に保存できませんでした。現在のデータは変更していません。空き容量やブラウザの設定をご確認ください。")
  }
- state=next;storageOK=true;forceWrite=true;loadError="";selected=state.prefs.range;historySelection="";$("#saveState").textContent="端末内保存済み";$("#saveState").className="save-state";$("#dataStatus").textContent="";render();
+ state=next;storageOK=true;forceWrite=true;loadError="";selected=state.prefs.range;chartResetRequested=true;historySelection="";$("#saveState").textContent="端末内保存済み";$("#saveState").className="save-state";$("#dataStatus").textContent="";render();
 }
 function reset(sample,withPreset=true,base=localToday()){replaceData(sample?demoState():withPreset?presetState(base):blankState(base));changePage("dashboard")}
 $("#newData").onclick=()=>openEditor("setup","",{withPreset:true});
@@ -812,6 +892,8 @@ $("#closeRestore").onclick=closeRestorePreview;$("#cancelRestore").onclick=close
 $("#confirmRestore").onclick=()=>{if(!restoreCandidate)return;try{replaceData(restoreCandidate);closeRestorePreview();$("#dataStatus").textContent="復元しました。"}catch(err){$("#restoreError").textContent=err.message}};
 $("#undoReplace").onclick=()=>{const recovery=getRecovery();if(!recovery){renderSettings();return}if(!confirm("直前のデータに戻しますか？ 現在のデータは入れ替わります。"))return;try{replaceData(recovery.data);$("#dataStatus").textContent="直前のデータに戻しました。"}catch(err){$("#dataStatus").textContent=err.message}};
 $("#forgetRecovery").onclick=()=>{if(!confirm("端末内の退避データを削除しますか？ 現在のデータは変更されません。"))return;try{localStorage.removeItem(RECOVERY_KEY);renderSettings();$("#dataStatus").textContent="退避データを削除しました。"}catch{$("#dataStatus").textContent="退避データを削除できませんでした。"}};
+$("#chartScroll").addEventListener("scroll",()=>{if(chartFrame)return;chartFrame=requestAnimationFrame(()=>{chartFrame=0;drawChart()})},{passive:true});
+$("#chartToday").onclick=()=>{const scroller=$("#chartScroll");scroller.scrollTo({left:Math.max(0,scroller.scrollWidth-scroller.clientWidth),behavior:"smooth"})};
 selected=state.prefs.range;save();render();
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshAfterDateChange()});
 window.addEventListener("focus",refreshAfterDateChange);
