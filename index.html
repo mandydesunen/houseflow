@@ -140,12 +140,33 @@ input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit
 .form-pair>label>input,.form-pair>label>select{display:block;min-width:0;width:100%;max-width:100%;height:46px;box-sizing:border-box}
 .form-pair.date-pair input[type=date]{padding-inline:8px}
 @media(max-width:350px){.form-pair{gap:8px}.form-pair.date-pair input[type=date]{padding-inline:5px}}
+/* v3.2: matching asset pairs and restore preview */
+#autoLoan>.wide{grid-column:1/-1}
+#restorePreview{display:grid;gap:10px;min-width:0}
+#restorePreview .restore-file{font-size:14px;font-weight:650;overflow-wrap:anywhere}
+#restorePreview .line{align-items:baseline;gap:10px}
+#restorePreview .line strong{max-width:65%;text-align:right;overflow-wrap:anywhere}
+#restoreDialog .form-footer{margin-top:14px}
+#restoreDialog .form-message{margin-top:8px}
+#recoveryPanel{display:grid;gap:8px;border-top:1px solid var(--border);padding-top:12px}
+#recoveryPanel .button{justify-self:start}
+.rate-row{grid-template-columns:repeat(2,minmax(0,1fr)) auto}
+@media(max-width:660px){
+ .rate-row{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+ .rate-row>button{grid-column:1/-1;justify-self:end}
+ .rate-row input[type=date]{padding-inline:8px}
+}
+/* Build timestamp is the user-visible version; it does not change on data edits. */
+.header-right{flex-direction:column;align-items:flex-end;gap:2px;min-width:0;flex-shrink:0}
+.app-updated{font-size:12px;line-height:1.35;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--secondary)}
+.header-right .save-state{line-height:1.25}
+@media(max-width:350px){.header-inner{gap:8px}.app-updated{font-size:11px}.brand{gap:6px}}
 </style>
 </head>
 <body>
 <header><div class="header-inner">
 <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M6 16l5-5 4 3 6-8M17 6h4v4"/></svg></div><div><h1>HouseFlow</h1><p class="sub"></p></div></div>
-<div class="header-right"><span id="saveState" class="save-state" role="status">端末内保存</span></div>
+<div class="header-right"><time id="appUpdated" class="app-updated" datetime="2026-12-26T14:17+09:00" title="アプリ更新日時（日本時間）">更新 2026/12/26 14:17</time><span id="saveState" class="save-state" role="status">端末内保存</span></div>
 </div></header>
 <nav aria-label="メインメニュー"><div class="nav-inner" id="nav"></div></nav>
 <main class="main">
@@ -184,15 +205,16 @@ input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit
 <div><h2>設定</h2><p class="sub">シミュレーションと端末内データ管理</p></div>
 <div class="card settings-section"><div class="row"><h3>キャッシュフロー</h3><button class="button ghost" data-add="group">＋ 追加</button></div><p class="note">グループごとに資産と収支を管理します。</p><div id="groupList" class="list"></div></div><div class="card settings-section"><h3>基準日</h3><p class="note">シミュレーションを始める日です。基準日から登録する資産はこの日の終了時点の残高です。途中から追加する資産は個別に開始日を設定できます。普段は変更不要です。</p><form id="baseForm" class="input-actions"><input type="date" id="baseDate" aria-label="基準日" min="1900-01-01" max="2200-12-31" required><button class="button ghost" type="submit">変更する</button></form><p id="baseMessage" class="status" role="status"></p></div>
 <div class="card settings-section"><h3>支出の分類</h3><p class="note">基礎・ゆとりを基本に、自分で項目を追加できます。</p><div id="categoryList" class="asset-checks"></div><form id="categoryForm" class="input-actions"><input id="categoryName" maxlength="30" required placeholder="分類の名前" aria-label="分類の名前"><button type="submit" class="button ghost">追加</button></form><p id="categoryMessage" class="status" role="status"></p></div>
-<div class="card settings-section"><h3>データ保存</h3><p class="note">入力情報はこのブラウザ内だけに保存します。通信・外部サービス連携はありません。ブラウザの消去や端末変更に備え、バックアップを保管してください。</p><div class="input-actions"><button class="button" id="backup">バックアップ</button><button class="button ghost" id="restore">復元</button><input type="file" id="restoreFile" accept=".json,application/json" hidden></div><p class="sub" id="lastBackup"></p><p class="status" id="dataStatus"></p></div>
-<div class="card settings-section"><h3>初期化</h3><div class="input-actions"><button class="button ghost" id="loadSample">サンプルに切り替え</button><button class="button danger" id="resetData">すべて削除</button></div><p class="note">初期化は現在のデータを置き換えます。必要に応じてバックアップしてください。</p></div>
-<p class="note">HouseFlow v3.1 · 予測は設定された条件で計算する簡易モデルです。税金、資産売却費用等は収支項目として入力してください。投資収益や金利を保証するものではありません。</p>
+<div class="card settings-section"><h3>データ保存</h3><p class="note">入力情報はこのブラウザ内だけに保存します。通信・外部サービス連携はありません。ブラウザの消去や端末変更に備え、バックアップを保管してください。</p><div class="input-actions"><button class="button" id="backup">バックアップ</button><button class="button ghost" id="restore">復元</button><input type="file" id="restoreFile" accept=".json,application/json" hidden></div><p class="sub" id="lastBackup"></p><div id="recoveryPanel" hidden><div class="input-actions"><button class="button ghost" id="undoReplace">直前のデータに戻す</button><button class="button danger" id="forgetRecovery">退避を削除</button></div><p class="note" id="recoveryInfo"></p></div><p class="status" id="dataStatus" role="status"></p></div>
+<div class="card settings-section"><h3>初期化</h3><div class="input-actions"><button class="button ghost" id="loadSample">サンプルに切り替え</button><button class="button danger" id="resetData">空のデータで始める</button></div><p class="note">初期化は現在のデータを置き換えます。直前のデータは1回分だけ端末内に退避します。</p></div>
+<p class="note">予測は設定された条件で計算する簡易モデルです。税金、資産売却費用等は収支項目として入力してください。投資収益や金利を保証するものではありません。</p>
 </section>
 </main>
 <dialog id="editor"><div class="dialog-head"><h2 id="editorTitle"></h2><button type="button" id="closeEditor" aria-label="閉じる">×</button></div><form id="editorForm"><div id="editorFields"></div><p class="form-message" id="editorError" role="alert"></p><div class="form-footer"><button type="button" class="button ghost" id="cancelEditor">キャンセル</button><button type="submit" class="button" id="editorSave">保存する</button></div></form></dialog>
+<dialog id="restoreDialog" aria-labelledby="restoreTitle"><div class="dialog-head"><h2 id="restoreTitle">復元内容の確認</h2><button type="button" id="closeRestore" aria-label="閉じる">×</button></div><div id="restorePreview"></div><p class="note actual-rule">現在のデータを置き換えます。読み込めているデータは直前の状態として端末内に保管します。</p><p class="form-message" id="restoreError" role="alert"></p><div class="form-footer"><button type="button" class="button ghost" id="cancelRestore">キャンセル</button><button type="button" class="button" id="confirmRestore">復元する</button></div></dialog>
 <script id="model">
 "use strict";
-const DB_KEY="houseflow-v1", VERSION=2, DAY=86400000, DEFAULT_GROUPS=["自分","家族"], TYPES=["預貯金","投資","不動産","その他","負債"], DEFAULT_CATS=["基礎","ゆとり","その他"], COLORS=["#337CF0","#845BD6","#12A6A2","#E98940","#E15D73","#627D9F","#DEA72D","#4D9BC0","#A06DCC","#2D9D72"];
+const DB_KEY="houseflow-v1", RECOVERY_KEY=DB_KEY+"-before-replace", VERSION=2, DAY=86400000, DEFAULT_GROUPS=["自分","家族"], TYPES=["預貯金","投資","不動産","その他","負債"], DEFAULT_CATS=["基礎","ゆとり","その他"], COLORS=["#337CF0","#845BD6","#12A6A2","#E98940","#E15D73","#627D9F","#DEA72D","#4D9BC0","#A06DCC","#2D9D72"];
 const iso=d=>new Date(d).toISOString().slice(0,10);
 const localToday=()=>{let d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const day=s=>Date.parse(s+"T00:00:00Z");
@@ -507,7 +529,7 @@ function renderHistoryMonth(entries=historyEntries()){
 }
 function renderVariable(){const next=[...state.variable].filter(r=>r.date>anchor&&relevant(r)).sort((a,b)=>a.date.localeCompare(b.date));$("#variableList").innerHTML=next.length?groupedFlows(next,"variable"):'<div class="card">'+empty("今後の予定はありません")+'</div>';renderHistoryMonth()}
 
-function renderSettings(){$("#baseDate").value=state.base;$("#groupList").innerHTML=state.groups.map(g=>itemHtml(g,"",state.assets.filter(a=>a.owner===g).length+"件","group",g,"","neutral",true)).join("");$("#categoryList").innerHTML=state.categories.map(c=>'<div class="labeltag">'+esc(c)+(DEFAULT_CATS.includes(c)?"":' <button data-delete-cat="'+esc(c)+'" aria-label="'+esc(c)+'を削除">×</button>')+'</div>').join("");$("#lastBackup").textContent=state.lastBackup?"前回バックアップ作成："+new Date(state.lastBackup).toLocaleString("ja-JP"):"バックアップはまだありません。";if(loadError)$("#dataStatus").textContent=loadError}
+function renderSettings(){$("#baseDate").value=state.base;$("#groupList").innerHTML=state.groups.map(g=>itemHtml(g,"",state.assets.filter(a=>a.owner===g).length+"件","group",g,"","neutral",true)).join("");$("#categoryList").innerHTML=state.categories.map(c=>'<div class="labeltag">'+esc(c)+(DEFAULT_CATS.includes(c)?"":' <button data-delete-cat="'+esc(c)+'" aria-label="'+esc(c)+'を削除">×</button>')+'</div>').join("");$("#lastBackup").textContent=state.lastBackup?"前回バックアップ作成："+new Date(state.lastBackup).toLocaleString("ja-JP"):"バックアップはまだありません。";const recovery=getRecovery();$("#recoveryPanel").hidden=!recovery;$("#recoveryInfo").textContent=recovery?"置き換え前："+new Date(recovery.savedAt).toLocaleString("ja-JP")+" のデータ（1回分）":"";if(loadError)$("#dataStatus").textContent=loadError}
 function formValues(){return Object.fromEntries(new FormData($("#editorForm")).entries())}
 const optAssets=(sel,filter=()=>true)=>'<option value="">選択してください</option>'+state.assets.filter(filter).map(a=>op(a.id,a.owner+" ／ "+a.name,sel)).join("");
 function openEditor(kind,id="",defaults={}){$("#editorForm").noValidate=kind==="actual";$("#editorSave").disabled=false;$("#editorSave").textContent="保存する";if(kind==="setup"){
@@ -518,8 +540,8 @@ function openEditor(kind,id="",defaults={}){$("#editorForm").noValidate=kind==="
  }if(kind==="group"){editContext={kind,id,row:{name:id}};$("#editorTitle").textContent=id?"キャッシュフローを編集":"キャッシュフローを追加";$("#editorFields").innerHTML='<div class="form-grid">'+field("名称",txt("name",id,"required maxlength=30 placeholder=例：事業"),true)+'</div>';$("#editorError").textContent="";$("#editor").showModal();return}let row=(kind==="asset"?state.assets:state[kind]).find(a=>a.id===id)||{};editContext={kind,id,row,defaults};if(kind==="actual"){editContext.assetId=row.assetId||defaults.assetId;const a=valueAt(state,editContext.assetId);if(!a||assetStart(state,a)>anchor){editContext=null;return}}$("#editorTitle").textContent=kind==="actual"?(valueAt(state,editContext.assetId).name+(id?"の残高調整を編集":"の残高を更新")):kind==="asset"&&id?"項目設定":({asset:"資産・負債",recurring:"定期収支",variable:"変動収支"})[kind]+(id?"を編集":"を登録");$("#editorError").textContent="";if(kind==="asset")renderAssetForm(row);else if(kind==="actual")renderActualForm(row,editContext.assetId);else renderFlowForm(kind,row);$("#editor").showModal()}
 function renderAssetForm(a){
  let l=a.loan||{},type=a.type||"預貯金",opening=a.id?assetStart(state,a):anchor;
- $("#editorFields").innerHTML='<div class="form-grid">'+field("名称",txt("name",a.name,"required maxlength=60 placeholder=例：銀行口座"),true)+field("所属",select("owner",state.groups.map(o=>op(o,o,a.owner||state.prefs.scope)).join("")))+field("種類",select("type",TYPES.map(t=>op(t,t,type)).join("")))+field("開始日（残高を反映する日）",'<input type="date" name="openingDate" value="'+esc(opening)+'" min="'+esc(state.base)+'" max="2200-12-31" required>')+field("開始残高（万円）",num("balance",a.balance!=null?a.balance/10000:"",type==="負債"?"0":"-10000000000"))+field("年間増減率（%）",num("rate",a.rate??0,"-99.9","100","0.01"))+'</div><p class="note asset-opening-note" id="openingNote"></p>'+
- '<div class="fieldgroup" id="loanFields" '+(type==="負債"?"":"hidden")+'><h3>返済設定</h3><label class="field">返済方法'+select("loanMode",Object.entries({manual:"手動（自動返済なし）",principal:"元金均等",annuity:"元利均等",fixed:"毎月定額"}).map(([k,v])=>op(k,v,l.mode||"manual")).join(""))+'</label><p class="note">手動返済では「資産移動」を登録し、利息を支出として別に入力します。</p><div id="autoLoan" class="form-grid">'+field("引落元資産",select("loanSource",optAssets(l.source,x=>x.type!=="負債"&&x.id!==a.id)))+field("初回返済日",date("loanFirst",l.first||plusMonths(opening,1)))+field("年利（%）",num("loanRate",l.rate??0,"0","100","0.01"))+field("返済期間（月）",num("loanTerm",l.term??420,"1","600","1"))+field("毎月返済額（万円）",num("loanPayment",l.payment!=null?l.payment/10000:5,"0.0001","10000000000"))+'</div><div id="rateChanges" class="form-section"><div class="row"><h3>将来の金利変更（任意）</h3><button type="button" class="button ghost" id="addRate">＋ 追加</button></div><div id="rateRows"></div></div></div>';
+ $("#editorFields").innerHTML='<div class="form-grid">'+field("名称",txt("name",a.name,"required maxlength=60 placeholder=例：銀行口座"),true)+'<div class="form-pair">'+field("所属",select("owner",state.groups.map(o=>op(o,o,a.owner||state.prefs.scope)).join("")))+field("種類",select("type",TYPES.map(t=>op(t,t,type)).join("")))+'</div><div class="form-pair date-pair">'+field("開始日",'<input type="date" name="openingDate" value="'+esc(opening)+'" min="'+esc(state.base)+'" max="2200-12-31" required>')+field("開始残高（万円）",num("balance",a.balance!=null?a.balance/10000:"",type==="負債"?"0":"-10000000000"))+'</div>'+field("年間増減率（%）",num("rate",a.rate??0,"-99.9","100","0.01"),true)+'</div><p class="note asset-opening-note" id="openingNote"></p>'+
+ '<div class="fieldgroup" id="loanFields" '+(type==="負債"?"":"hidden")+'><h3>返済設定</h3><label class="field">返済方法'+select("loanMode",Object.entries({manual:"手動（自動返済なし）",principal:"元金均等",annuity:"元利均等",fixed:"毎月定額"}).map(([k,v])=>op(k,v,l.mode||"manual")).join(""))+'</label><p class="note">手動返済では「資産移動」を登録し、利息を支出として別に入力します。</p><div id="autoLoan" class="form-grid">'+field("引落元資産",select("loanSource",optAssets(l.source,x=>x.type!=="負債"&&x.id!==a.id)),true)+'<div class="form-pair date-pair">'+field("初回返済日",date("loanFirst",l.first||plusMonths(opening,1)))+field("返済期間（月）",num("loanTerm",l.term??420,"1","600","1"))+field("毎月返済額（万円）",num("loanPayment",l.payment!=null?l.payment/10000:5,"0.0001","10000000000"))+'</div>'+field("年利（%）",num("loanRate",l.rate??0,"0","100","0.01"),true)+'</div><div id="rateChanges" class="form-section"><div class="row"><h3>将来の金利変更（任意）</h3><button type="button" class="button ghost" id="addRate">＋ 追加</button></div><div id="rateRows"></div></div></div>';
  const rows=$("#rateRows");for(const c of l.changes||[])addRateRow(c.date,c.rate);
  $("#addRate").onclick=()=>addRateRow(plusMonths($("#editorForm").elements.openingDate.value||opening,12),l.rate??0);
  const refresh=()=>{const f=$("#editorForm"),isDebt=f.elements.type.value==="負債",auto=f.elements.loanMode.value!=="manual",fixed=f.elements.loanMode.value==="fixed";$("#loanFields").hidden=!isDebt;let rateInput=f.elements.rate;rateInput.disabled=isDebt;rateInput.closest("label").hidden=isDebt;f.elements.balance.min=isDebt?"0":"-10000000000";$("#autoLoan").hidden=!auto;$("#rateChanges").hidden=!auto;
@@ -641,7 +663,7 @@ function getEditorData(){const {kind,id,row}=editContext,v=formValues(),newId=id
  return r;
 }
 function closeEditor(){$("#editor").close();$("#editorSave").disabled=false;$("#editorSave").textContent="保存する";editContext=null}
-function applyEdit(row){let kind=editContext.kind;if(kind==="setup"){const preset=editContext.defaults.withPreset;if(!confirm(preset?"サンプルデータを消去して、自分のデータを始めますか？":"すべてのデータを消去して開始しますか？この操作は元に戻せません。"))return;closeEditor();reset(false,preset,row.base);changePage("assets");return}if(kind==="group"){let old=editContext.id,next=structuredClone(state);if(old){next.groups=next.groups.map(g=>g===old?row.name:g);next.assets.forEach(a=>{if(a.owner===old)a.owner=row.name})}else next.groups.push(row.name);next.prefs.scope=row.name;validate(next);state=next;closeEditor();update();return}let key=kind==="asset"?"assets":kind,next=structuredClone(state),list=next[key],idx=list.findIndex(x=>x.id===row.id);if(idx<0)list.push(row);else list[idx]=row;
+function applyEdit(row){let kind=editContext.kind;if(kind==="setup"){const preset=editContext.defaults.withPreset;if(!confirm(preset?"サンプルデータを消去して、自分のデータを始めますか？":"空のデータで開始しますか？ 現在のデータは1回分だけ端末内に退避します。"))return;reset(false,preset,row.base);closeEditor();changePage("assets");return}if(kind==="group"){let old=editContext.id,next=structuredClone(state);if(old){next.groups=next.groups.map(g=>g===old?row.name:g);next.assets.forEach(a=>{if(a.owner===old)a.owner=row.name})}else next.groups.push(row.name);next.prefs.scope=row.name;validate(next);state=next;closeEditor();update();return}let key=kind==="asset"?"assets":kind,next=structuredClone(state),list=next[key],idx=list.findIndex(x=>x.id===row.id);if(idx<0)list.push(row);else list[idx]=row;
  if(kind==="asset"&&idx<0&&["不動産","負債"].includes(row.type))next.prefs.hidden.push(row.id);
  validate(next);state=next;closeEditor();update();
 }
@@ -678,13 +700,50 @@ $("#baseForm").onsubmit=e=>{e.preventDefault();let d=$("#baseDate").value;if(!da
  next.base=d;next.prefs.summaryMonth=d.slice(0,7);try{validate(next)}catch(err){$("#baseMessage").textContent=err.message;return}state=next;$("#baseMessage").textContent="基準日を変更しました。";update()};
 $("#categoryName").oninput=()=>{$("#categoryMessage").textContent=""};
 $("#categoryForm").onsubmit=e=>{e.preventDefault();let c=$("#categoryName").value.trim();if(!c||state.categories.includes(c)){$("#categoryMessage").textContent=!c?"分類名を入力してください。":"同じ名前の分類があります。";return}state.categories.push(c);$("#categoryName").value="";$("#categoryMessage").textContent="分類を追加しました。";update()};
-function reset(sample,withPreset=true,base=localToday()){state=sample?demoState():withPreset?presetState(base):blankState(base);storageOK=true;forceWrite=true;loadError="";selected=12;update();changePage("dashboard")}
+function getRecovery(){
+ try{const r=JSON.parse(localStorage.getItem(RECOVERY_KEY)||"null");if(!r||!Number.isFinite(Date.parse(r.savedAt)))return null;return {savedAt:r.savedAt,data:validate(r.data)}}catch{return null}
+}
+function replaceData(next){
+ next=validate(next);
+ const snapshot=loadError?null:JSON.stringify({savedAt:new Date().toISOString(),data:state});
+ let oldRecovery=null,wroteRecovery=false;
+ try{
+  oldRecovery=localStorage.getItem(RECOVERY_KEY);
+  if(snapshot){localStorage.setItem(RECOVERY_KEY,snapshot);wroteRecovery=true}
+  localStorage.setItem(DB_KEY,JSON.stringify(next));
+ }catch(e){
+  if(wroteRecovery){try{if(oldRecovery===null)localStorage.removeItem(RECOVERY_KEY);else localStorage.setItem(RECOVERY_KEY,oldRecovery)}catch{}}
+  throw Error("端末に保存できませんでした。現在のデータは変更していません。空き容量やブラウザの設定をご確認ください。")
+ }
+ state=next;storageOK=true;forceWrite=true;loadError="";selected=state.prefs.range;historySelection="";$("#saveState").textContent="端末内保存済み";$("#saveState").className="save-state";$("#dataStatus").textContent="";render();
+}
+function reset(sample,withPreset=true,base=localToday()){replaceData(sample?demoState():withPreset?presetState(base):blankState(base));changePage("dashboard")}
 $("#newData").onclick=()=>openEditor("setup","",{withPreset:true});
 $("#resetData").onclick=()=>openEditor("setup","",{withPreset:false});
-$("#loadSample").onclick=()=>{if(confirm("現在のデータをサンプルデータに置き換えますか？"))reset(true)};
+$("#loadSample").onclick=()=>{if(confirm("現在のデータをサンプルデータに置き換えますか？"))try{reset(true)}catch(err){$("#dataStatus").textContent=err.message}};
 $("#backup").onclick=()=>{state.lastBackup=new Date().toISOString();save();let blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="HouseFlow-backup-"+localToday()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);$("#dataStatus").textContent="バックアップを作成しました。保存先をご確認ください。";renderSettings()};
 $("#restore").onclick=()=>$("#restoreFile").click();
-$("#restoreFile").onchange=async e=>{let file=e.target.files?.[0];e.target.value="";if(!file)return;try{if(file.size>10000000)throw Error("バックアップが大きすぎます。");let restored=validate(JSON.parse(await file.text()));if(!confirm("現在のデータをこのバックアップに置き換えますか？"))return;state=restored;storageOK=true;forceWrite=true;loadError="";selected=state.prefs.range;update();$("#dataStatus").textContent="復元しました。"}catch(err){$("#dataStatus").textContent="復元できませんでした："+err.message}};
+let restoreCandidate=null;
+function openRestorePreview(restored,filename){
+ restoreCandidate=restored;
+ const info=(label,value)=>'<div class="line"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';
+ $("#restorePreview").innerHTML='<div class="restore-file">'+esc(filename)+'</div>'+
+ info("データ",restored.sample?"サンプル":"登録データ")+
+ info("基準日",jpDate(restored.base))+
+ info("キャッシュフロー",restored.groups.join("・"))+
+ info("資産・負債",restored.assets.length+"件")+
+ info("定期収支",restored.recurring.length+"件")+
+ info("変動収支",restored.variable.length+"件")+
+ info("残高調整",restored.actual.length+"件")+
+ info("バックアップ作成",restored.lastBackup&&Number.isFinite(Date.parse(restored.lastBackup))?new Date(restored.lastBackup).toLocaleString("ja-JP"):"不明");
+ $("#restoreError").textContent="";$("#restoreDialog").showModal();
+}
+$("#restoreFile").onchange=async e=>{let file=e.target.files?.[0];e.target.value="";if(!file)return;try{if(file.size>10000000)throw Error("バックアップが大きすぎます。");const restored=validate(JSON.parse(await file.text()));openRestorePreview(restored,file.name)}catch(err){$("#dataStatus").textContent="復元できませんでした："+err.message}};
+function closeRestorePreview(){$("#restoreDialog").close();restoreCandidate=null}
+$("#closeRestore").onclick=closeRestorePreview;$("#cancelRestore").onclick=closeRestorePreview;$("#restoreDialog").addEventListener("close",()=>{restoreCandidate=null});
+$("#confirmRestore").onclick=()=>{if(!restoreCandidate)return;try{replaceData(restoreCandidate);closeRestorePreview();$("#dataStatus").textContent="復元しました。"}catch(err){$("#restoreError").textContent=err.message}};
+$("#undoReplace").onclick=()=>{const recovery=getRecovery();if(!recovery){renderSettings();return}if(!confirm("直前のデータに戻しますか？ 現在のデータは入れ替わります。"))return;try{replaceData(recovery.data);$("#dataStatus").textContent="直前のデータに戻しました。"}catch(err){$("#dataStatus").textContent=err.message}};
+$("#forgetRecovery").onclick=()=>{if(!confirm("端末内の退避データを削除しますか？ 現在のデータは変更されません。"))return;try{localStorage.removeItem(RECOVERY_KEY);renderSettings();$("#dataStatus").textContent="退避データを削除しました。"}catch{$("#dataStatus").textContent="退避データを削除できませんでした。"}};
 selected=state.prefs.range;save();render();
 if(typeof ResizeObserver==="function")new ResizeObserver(()=>{if(page==="dashboard")drawChart()}).observe($("#chartWrap"));else window.addEventListener("resize",drawChart);
 </script>
