@@ -258,12 +258,22 @@ input[type=date]::-webkit-datetime-edit,input[type=month]::-webkit-datetime-edit
 .initial-conditions{grid-column:1/-1;border-top:1px solid var(--border);padding-top:4px}
 .opening-note{margin:8px 0 0}
 @media(max-width:350px){.item.record-open{gap:6px}.record-open .item-name,.record-open .money{font-size:16px}.record-open .entry-meta{font-size:14px}.record-open .row-status{font-size:12px}}
+/* Compact reconciliation: display a bounded, aggregated list and align update inputs. */
+.actual-flow-list{max-height:230px;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;padding-right:2px}
+.actual-flow-list .line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content)}
+.actual-flow-list .line>strong{max-width:none;justify-self:end;text-align:right;overflow-wrap:anywhere}
+.actual-flow-details>summary{font-size:13px}
+.actual-input-pair{align-items:start}
+.actual-input-pair>label{align-content:start}
+.actual-input-pair input[type=date]{text-align:left}
+.actual-entry .actual-date-range{margin:0;padding:0;font-size:12px;grid-column:1/-1}
+@media(max-width:350px){.actual-input-pair input[type=date]{font-size:16px}}
 </style>
 </head>
 <body>
 <header><div class="header-inner">
 <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M6 16l5-5 4 3 6-8M17 6h4v4"/></svg></div><div><h1>HouseFlow</h1><p class="sub"></p></div></div>
-<div class="header-right"><time id="appUpdated" class="app-updated" datetime="2026-12-28T18:35+09:00" title="アプリ更新日時：2026/12/28 18:35（日本時間）">アプリ更新：Ver.20261228</time><span id="saveState" class="save-state" role="status">端末内保存</span></div>
+<div class="header-right"><time id="appUpdated" class="app-updated" datetime="2026-12-28T18:54+09:00" title="アプリ更新日時：2026/12/28 18:54（日本時間）">アプリ更新：Ver.20261228</time><span id="saveState" class="save-state" role="status">端末内保存</span></div>
 </div></header>
 <nav aria-label="メインメニュー"><div class="nav-inner" id="nav"></div></nav>
 <main class="main">
@@ -903,29 +913,40 @@ function actualBreakdown(s,context,dateValue,editId=""){
    delta=(e.to===id?e.amount:0)-(e.from===id?e.amount:0);
    if(e.recurring){regular+=delta;kind="定期"}else{variable+=delta;kind="変動"}
   }else continue;
-  if(delta!==0)entries.push({date:e.date,name:e.name,kind,delta});
+  if(delta!==0)entries.push({date:e.date,name:e.name,kind,delta,key:e.type==="loan"?"loan:"+JSON.stringify([e.from,e.to]):kind+":"+e.flowId});
  }
  // Growth is the remaining difference from the same simulation (no transactions are reconstructed).
  const growth=context.prior-origin-regular-variable-loan;
  return {previous,originDate,origin,regular,variable,loan,growth,forecast:context.prior,entries}
 }
+// For a long interval, aggregate occurrences by the registered item, not by month/day.
+function groupedActualEntries(entries){
+ const groups=new Map();
+ for(const entry of entries){
+  const key=entry.key;
+  let item=groups.get(key);
+  if(!item){item={name:entry.name,kind:entry.kind,delta:0,count:0,first:entry.date,last:entry.date};groups.set(key,item)}
+  item.delta+=entry.delta;item.count++;if(entry.date<item.first)item.first=entry.date;if(entry.date>item.last)item.last=entry.date;
+ }
+ return [...groups.values()].sort((a,b)=>b.last.localeCompare(a.last)||a.name.localeCompare(b.name,"ja"));
+}
 function actualDateMessage(asset){return "更新日は "+jpDate(assetStart(state,asset))+"〜"+jpDate(anchor)+" の範囲で指定してください。"}
 function renderActualBreakdown(context,dateValue,editId){
  const box=$("#actualBreakdown");box.hidden=!context;if(!context)return;
  const b=actualBreakdown(state,context,dateValue,editId),val=(id,n,signed=false)=>{const el=$("#"+id);el.textContent=(signed?fmtSigned(n):fmt(n))+" 万円";el.className="money "+moneyClass(n)};
- $("#actualOriginLabel").textContent=b.previous?"前回の確認残高":"開始残高（初期設定）";
+ $("#actualOriginLabel").textContent=b.previous?"前回更新残高":"開始残高";
  $("#actualOriginDate").textContent=jpDate(b.originDate);
  val("actualOrigin",b.origin);val("actualRegular",b.regular,true);val("actualVariable",b.variable,true);val("actualLoan",b.loan,true);val("actualGrowth",b.growth,true);val("actualForecast",b.forecast);
  $("#actualLoanRow").hidden=Math.abs(b.loan)<500;$("#actualGrowthRow").hidden=Math.abs(b.growth)<500;
- const details=$("#actualFlowDetails");details.hidden=!b.entries.length;$("#actualDetailCount").textContent="収支の明細（"+b.entries.length+"件）";
- // The totals always include the entire interval; limit only the expanded list for long histories.
- const limit=120,shown=b.entries.slice(-limit).reverse();
- $("#actualDetailList").innerHTML=(b.entries.length>limit?'<p class="note">直近'+limit+'件を表示（合計には全件を反映）</p>':"")+shown.map(e=>'<div class="line"><span><small>'+esc(jpDate(e.date))+" ・ "+esc(e.kind)+'</small>'+esc(e.name)+'</span><strong class="money '+moneyClass(e.delta)+'">'+esc(fmtSigned(e.delta))+" 万円</strong></div>").join("");
+ const grouped=groupedActualEntries(b.entries),details=$("#actualFlowDetails");details.hidden=!grouped.length;
+ $("#actualDetailCount").textContent="収支の項目別合計（"+grouped.length+"項目）";
+ $("#actualDetailList").innerHTML=grouped.map(e=>'<div class="line"><span>'+esc(e.name)+'<small>'+esc(e.kind+" ・ "+(e.count===1?jpDate(e.first):e.count+"回"))+'</small></span><strong class="money '+moneyClass(e.delta)+'">'+esc(fmtSigned(e.delta))+" 万円</strong></div>").join("");
+ $("#actualDetailList").scrollTop=0;
 }
 function renderActualForm(r,assetId){
  const a=valueAt(state,assetId),debt=a.type==="負債",start=assetStart(state,a),d=r.date||anchor,c=actualContext(assetId,d,r.id),value=r.balance!=null?r.balance:c?.same?.balance;
- const dateField='<input type="date" name="date" value="'+esc(d)+'" min="'+esc(start)+'" max="'+esc(anchor)+'" aria-describedby="actualDateHint" required><span class="actual-date-range" id="actualDateHint" hidden></span>';
- $("#editorFields").innerHTML='<div class="actual-entry"><div class="actual-overview" id="actualOverview"><div class="actual-overview-top"><span id="actualStatus">予測残高</span><strong class="money" id="actualStatusAmount">—</strong></div><div class="actual-origin"><span><span id="actualOriginLabel">前回の確認残高</span> ・ <span id="actualOriginDate"></span></span><strong class="money" id="actualOrigin">—</strong></div><details class="actual-disclosure"><summary>変化の内訳</summary><div class="update-preview actual-breakdown" id="actualBreakdown"><div class="line"><span>定期収支</span><strong class="money" id="actualRegular">—</strong></div><div class="line"><span>変動収支</span><strong class="money" id="actualVariable">—</strong></div><div class="line" id="actualLoanRow" hidden><span>自動ローン返済</span><strong class="money" id="actualLoan">—</strong></div><div class="line" id="actualGrowthRow" hidden><span>年間増減率による変動</span><strong class="money" id="actualGrowth">—</strong></div><div class="line breakdown-total"><span>更新日の予測残高</span><strong class="money" id="actualForecast">—</strong></div><details class="actual-flow-details" id="actualFlowDetails" hidden><summary id="actualDetailCount">収支の明細</summary><div class="actual-flow-list" id="actualDetailList"></div></details>'+(debt?'<p class="breakdown-note">負債は内訳でマイナス表示します。</p>':'')+'</div></details></div><div class="form-grid">'+field("残高を確認した日",dateField,true)+field(debt?"実際の借入残高（万円）":"実際の残高（万円）",num("balance",value!=null?value/10000:"",debt?"0":"-10000000000"),true)+'</div><div class="update-preview actual-gap-box" id="actualGapBox" hidden><div class="line"><span>予測との差（自動記録）</span><strong class="money" id="actualGap">—</strong></div></div><p class="note actual-rule">確定した残高から次の予測を計算します。予測との差は過去の記録へ自動記録します。</p><p class="note actual-rule" id="actualSameDay" hidden>この日は確認済みです。確定すると上書きします。</p><details class="actual-memo" '+((r.memo??c?.same?.memo??"")?"open":"")+'><summary>メモ（任意）</summary><div class="form-grid">'+field("メモ",'<textarea name="memo" rows="2" maxlength="200" placeholder="例：'+(debt?"繰上返済":"家具の購入")+'">'+esc(r.memo??c?.same?.memo??"")+'</textarea>',true)+'</div></details></div>';
+ const dateField='<input type="date" name="date" value="'+esc(d)+'" min="'+esc(start)+'" max="'+esc(anchor)+'" aria-describedby="actualDateHint" required>';
+ $("#editorFields").innerHTML='<div class="actual-entry"><div class="actual-overview" id="actualOverview"><div class="actual-overview-top"><span id="actualStatus">予測残高</span><strong class="money" id="actualStatusAmount">—</strong></div><div class="actual-origin"><span><span id="actualOriginLabel">前回更新残高</span> ・ <span id="actualOriginDate"></span></span><strong class="money" id="actualOrigin">—</strong></div><details class="actual-disclosure"><summary>変化の内訳</summary><div class="update-preview actual-breakdown" id="actualBreakdown"><div class="line"><span>定期収支</span><strong class="money" id="actualRegular">—</strong></div><div class="line"><span>変動収支</span><strong class="money" id="actualVariable">—</strong></div><div class="line" id="actualLoanRow" hidden><span>自動ローン返済</span><strong class="money" id="actualLoan">—</strong></div><div class="line" id="actualGrowthRow" hidden><span>年間増減率による変動</span><strong class="money" id="actualGrowth">—</strong></div><div class="line breakdown-total"><span>更新日の予測残高</span><strong class="money" id="actualForecast">—</strong></div><details class="actual-flow-details" id="actualFlowDetails" hidden><summary id="actualDetailCount">収支の明細</summary><div class="actual-flow-list" id="actualDetailList"></div></details>'+(debt?'<p class="breakdown-note">負債は内訳でマイナス表示します。</p>':'')+'</div></details></div><div class="form-pair date-pair actual-input-pair">'+field("更新日",dateField)+field("実残高（万円）",num("balance",value!=null?value/10000:"",debt?"0":"-10000000000"))+'<span class="actual-date-range" id="actualDateHint" hidden></span></div><div class="update-preview actual-gap-box" id="actualGapBox" hidden><div class="line"><span>予測との差（自動記録）</span><strong class="money" id="actualGap">—</strong></div></div><p class="note actual-rule">次の予測は今回の実残高から計算します。差額は自動記録します。'+(debt?' 借入残高は正の金額で入力。':'')+'</p><p class="note actual-rule" id="actualSameDay" hidden>この日は確認済みです。確定すると上書きします。</p><details class="actual-memo" '+((r.memo??c?.same?.memo??"")?"open":"")+'><summary>メモ（任意）</summary><div class="form-grid">'+field("メモ",'<textarea name="memo" rows="2" maxlength="200" placeholder="例：'+(debt?"繰上返済":"家具の購入")+'">'+esc(r.memo??c?.same?.memo??"")+'</textarea>',true)+'</div></details></div>';
  $("#editorSave").textContent="残高を確定";
  const f=$("#editorForm");let lastDate=d,lastContext=c,shownDate=null;
  const refresh=(resetBalance=false)=>{
